@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useCallback, useEffect, useState, useRef } from "react";
 import '../styles/imageCropperModal.css';
 
 export interface ImageCropperModalProps {
@@ -6,7 +6,7 @@ export interface ImageCropperModalProps {
     onCropComplete: (croppedBlob: Blob) => void;
     onCancel: () => void;
     title?: string;
-    aspectRatio?: "circle" | "square";
+    aspectRatio?: "circle" | "square" | "wide" | number;
     size?: number;
 }
 
@@ -25,20 +25,15 @@ export default function ImageCropperModal({
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const imageRef = useRef<HTMLImageElement | null>(null);
 
-    useEffect(() => {
-        const img = new Image();
-        img.src = imageSrc;
-        img.onload = () => {
-            imageRef.current = img;
-            draw();
-        };
-    }, [imageSrc]);
+    const numericAspectRatio =
+        typeof aspectRatio === "number"
+            ? aspectRatio
+            : aspectRatio === "wide"
+                ? 16 / 7
+                : 1;
+    const canvasHeight = Math.round(size / numericAspectRatio);
 
-    useEffect(() => {
-        draw();
-    }, [zoom, offset]);
-
-    const draw = () => {
+    const draw = useCallback(() => {
         const canvas = canvasRef.current;
         const img = imageRef.current;
         if (!canvas || !img) return;
@@ -47,9 +42,9 @@ export default function ImageCropperModal({
         if (!ctx) return;
 
         canvas.width = size;
-        canvas.height = size;
+        canvas.height = canvasHeight;
 
-        ctx.clearRect(0, 0, size, size);
+        ctx.clearRect(0, 0, size, canvasHeight);
         ctx.save();
 
         // Máscara
@@ -57,29 +52,45 @@ export default function ImageCropperModal({
         if (aspectRatio === "circle") {
             ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
         } else {
-            ctx.rect(0, 0, size, size);
+            ctx.rect(0, 0, size, canvasHeight);
         }
         ctx.clip();
 
         ctx.fillStyle = "#1e1e1e";
-        ctx.fillRect(0, 0, size, size);
+        ctx.fillRect(0, 0, size, canvasHeight);
 
         // Renderização proporcional
-        const aspect = img.width / img.height;
+        const imageAspect = img.width / img.height;
         let drawWidth = size * zoom;
-        let drawHeight = (size / aspect) * zoom;
+        let drawHeight = canvasHeight * zoom;
 
-        if (aspect < 1) {
-            drawWidth = (size * aspect) * zoom;
-            drawHeight = size * zoom;
+        if (imageAspect > numericAspectRatio) {
+            drawHeight = canvasHeight * zoom;
+            drawWidth = drawHeight * imageAspect;
+        } else {
+            drawWidth = size * zoom;
+            drawHeight = drawWidth / imageAspect;
         }
 
         const x = (size - drawWidth) / 2 + offset.x;
-        const y = (size - drawHeight) / 2 + offset.y;
+        const y = (canvasHeight - drawHeight) / 2 + offset.y;
 
         ctx.drawImage(img, x, y, drawWidth, drawHeight);
         ctx.restore();
-    };
+    }, [aspectRatio, canvasHeight, numericAspectRatio, offset, size, zoom]);
+
+    useEffect(() => {
+        const img = new Image();
+        img.src = imageSrc;
+        img.onload = () => {
+            imageRef.current = img;
+            draw();
+        };
+    }, [draw, imageSrc]);
+
+    useEffect(() => {
+        draw();
+    }, [draw]);
 
     const handleMouseDown = (e: React.MouseEvent) => {
         setIsDragging(true);
@@ -95,6 +106,21 @@ export default function ImageCropperModal({
     };
 
     const handleMouseUp = () => setIsDragging(false);
+
+    const handleTouchStart = (e: React.TouchEvent) => {
+        const touch = e.touches[0];
+        setIsDragging(true);
+        setDragStart({ x: touch.clientX - offset.x, y: touch.clientY - offset.y });
+    };
+
+    const handleTouchMove = (e: React.TouchEvent) => {
+        if (!isDragging) return;
+        const touch = e.touches[0];
+        setOffset({
+            x: touch.clientX - dragStart.x,
+            y: touch.clientY - dragStart.y,
+        });
+    };
 
     const handleConfirm = () => {
         const canvas = canvasRef.current;
@@ -124,6 +150,9 @@ export default function ImageCropperModal({
                     onMouseMove={handleMouseMove}
                     onMouseUp={handleMouseUp}
                     onMouseLeave={handleMouseUp}
+                    onTouchStart={handleTouchStart}
+                    onTouchMove={handleTouchMove}
+                    onTouchEnd={handleMouseUp}
                 >
                     <canvas
                         ref={canvasRef}

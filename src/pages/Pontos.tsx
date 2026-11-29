@@ -149,11 +149,13 @@ export default function Pontos() {
     const pontosFiltrados = useMemo(() => {
         const termo = search.trim().toLowerCase();
         const sortFn = ORDER_OPTIONS[ordemParam] || ORDER_OPTIONS["Nome A-Z"];
+        const nomeTrilhaPorId = new Map(
+            trilhasDados.map((trilha) => [String(trilha.id), trilha.nome])
+        );
 
         return pontosDados
             .filter((item) => {
-                const trilhaDoPonto = trilhasDados.find((t) => String(t.id) === String(item.trilha_id));
-                const nomeTrilha = trilhaDoPonto?.nome || "";
+                const nomeTrilha = nomeTrilhaPorId.get(String(item.trilha_id)) || "";
 
                 const batePesquisa =
                     !termo ||

@@ -4,7 +4,7 @@ import SimpleButton from "../../../../components/ui/buttons/SimpleButton";
 import ProtectedRoute from "../../../../components/Protected";
 import { getCurrentUserProfile, type LoggedUserProfile } from "../../../../lib/auth";
 import { getById } from "../../../../lib/services/crud";
-import { supabase } from "../../../../lib/supabase";
+import { supabase } from "../../../../lib/services/crud";
 import "../../../_styles/admin.css";
 import defaultPfp from '../../../../assets/avatar.jpg';
 

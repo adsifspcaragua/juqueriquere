@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { db, type ImagemDB, type TrilhaDB } from "../../../../lib/dexie.ts";
-import { supabase } from "../../../../lib/supabase.ts";
+import { supabase } from "../../../../lib/services/crud";
 
 import SimpleButton from "../../../../components/ui/buttons/SimpleButton.tsx";
 import DraggableCarousel from "../../../../components/ui/DraggableCarousel.tsx";

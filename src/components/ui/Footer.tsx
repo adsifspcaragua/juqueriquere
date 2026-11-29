@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import meioAmbiente from "../../assets/meioAmbiente.webp";
 import { Link } from "react-router-dom";
 import logo from "../../assets/logo.webp";
-import { supabase } from "../../lib/supabase";
+import { supabase } from "../../lib/services/crud";
 import "../styles/Footer.css";
 
 interface Links {

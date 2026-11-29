@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { db } from "../../../lib/dexie";
 import { deleteById } from "../../../lib/services/crud";
-import { supabase } from "../../../lib/supabase";
+import { supabase } from "../../../lib/services/crud";
 import { deletarImagens } from "../../../lib/services/images";
 import SimpleButton from "../../../components/ui/buttons/SimpleButton";
 import Select from "../../../components/ui/form/Select";

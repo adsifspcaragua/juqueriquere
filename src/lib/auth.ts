@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { supabase } from "./supabase";
+import { supabase } from "./services/crud";
 
 export interface LoggedUserProfile {
   id: number;

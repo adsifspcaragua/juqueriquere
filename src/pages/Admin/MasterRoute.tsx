@@ -4,7 +4,7 @@ import {
   Outlet
 } from "react-router-dom";
 
-import { supabase } from "../../lib/supabase";
+import { supabase } from "../../lib/services/crud";
 import PageSkeleton from "../../components/ui/PageSkeleton";
 
 export default function MasterRoute() {

@@ -1,43 +1,13 @@
 import { useEffect, useState } from "react";
 import { usePageTitle } from "../lib/hooks/usePageTitle";
-import { supabase } from "../lib/supabase";
-import { db } from "../lib/dexie";
+import { supabase } from "../lib/services/crud";
+import { db, type EspacoParqueDB, type SobreDB as Sobre } from "../lib/dexie";
 
 import Logo from "../assets/logo.webp";
 import SimpleButton from "../components/ui/buttons/SimpleButton";
 import imgNotFound from "../assets/img/imgNotFound.webp";
 
-interface Sobre {
-  id: number;
-  descricao: string;
-  area: string;
-
-  acessibilidade_titulo: string;
-  acessibilidade_descricao: string;
-
-  visitas_grupo_titulo: string;
-  visitas_grupo_descricao: string;
-
-  horario_titulo: string;
-  horario_descricao: string;
-
-  endereco_titulo: string;
-  endereco_descricao: string;
-
-  email_agendamento: string;
-  link_mapa: string;
-}
-
-interface EspacoParque {
-  id: number;
-  titulo: string;
-  descricao: string;
-  imagem_id?: number | null;
-  ordem: number;
-  caminho_imagem_local?: string;
-}
-
-interface EspacoParqueComImagem extends EspacoParque {
+interface EspacoParqueComImagem extends EspacoParqueDB {
   imagemUrl?: string;
 }
 
@@ -324,7 +294,7 @@ async function sincronizarEspacos(
    * Associa cada espaço à sua imagem.
    */
   const processarEspacos = async (
-    espacosData: EspacoParque[],
+    espacosData: EspacoParqueDB[],
     imagensData: ImagemGaleria[]
   ): Promise<EspacoParqueComImagem[]> => {
     const resultado: EspacoParqueComImagem[] =
@@ -374,7 +344,7 @@ async function sincronizarEspacos(
    */
   if (db.espacos_parque) {
     const espacosLocais =
-      (await db.espacos_parque.toArray()) as EspacoParque[];
+      (await db.espacos_parque.toArray()) as EspacoParqueDB[];
 
     const imagensLocais = db.imagens
       ? ((await db.imagens.toArray()) as ImagemGaleria[])
@@ -478,7 +448,7 @@ async function sincronizarEspacos(
          */
         const espacosProcessados =
           await processarEspacos(
-            espacosData as EspacoParque[],
+            espacosData as EspacoParqueDB[],
             imagensData
           );
 

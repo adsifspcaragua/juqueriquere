@@ -1,6 +1,14 @@
 import React, { useEffect, useState } from "react";
-import { supabase } from "../../../lib/supabase.ts";
-import { db } from "../../../lib/dexie";
+import {
+  createRecord,
+  deleteFiles,
+  deleteWhere,
+  getLike,
+  getPublicUrl,
+  supabase,
+  uploadFile,
+} from "../../../lib/services/crud";
+import { db, type EspacoParqueDB, type SobreDB } from "../../../lib/dexie";
 
 import "../../_styles/admin.css";
 import "../../../style.css";
@@ -9,47 +17,16 @@ import SimpleButton from "../../../components/ui/buttons/SimpleButton";
 import AutoResizeTextarea from "../../../utils/AutoResizeTextarea";
 import ProtectedRoute from "../../../components/Protected.tsx";
 import NativeCarousel from "../../../components/ui/DraggableCarousel";
+import ImageCropperModal from "../../../components/ui/ImageCropperModal";
+import Switch from "../../../components/ui/buttons/Switch";
 import { createPortal } from "react-dom";
-
-interface SobreDB {
-  id: number;
-  descricao: string;
-  area: string;
-
-  acessibilidade_titulo: string;
-  acessibilidade_descricao: string;
-
-  visitas_grupo_titulo: string;
-  visitas_grupo_descricao: string;
-
-  horario_titulo: string;
-  horario_descricao: string;
-
-  endereco_titulo: string;
-  endereco_descricao: string;
-
-  email_agendamento: string;
-  link_mapa: string;
-
-  created_at?: string;
-  updated_at?: string;
-}
-
-interface EspacoParqueDB {
-  id: number;
-  titulo: string;
-  descricao: string;
-  imagem_id?: number | null;
-  ordem: number;
-  created_at?: string;
-  updated_at?: string;
-  caminho_imagem_local?: string; // Para fallback offline
-}
 
 interface ImagemGaleriaDB {
   id: number;
   caminho_arquivo: string;
   legenda?: string | null;
+  trilha_id?: number | null;
+  ponto_interesse_id?: number | null;
 }
 
 export default function EditarSobre() {
@@ -77,11 +54,44 @@ export default function EditarSobre() {
   const [salvandoEspaco, setSalvandoEspaco] = useState(false);
   const [removendoEspaco, setRemovendoEspaco] = useState<number | null>(null);
 
+  const [bannerInicio, setBannerInicio] = useState<ImagemGaleriaDB | null>(null);
+  const [novoBannerInicio, setNovoBannerInicio] = useState<Blob | null>(null);
+  const [previewBannerInicio, setPreviewBannerInicio] = useState<string | null>(null);
+  const [salvandoBannerInicio, setSalvandoBannerInicio] = useState(false);
+  const [cropBannerSrc, setCropBannerSrc] = useState<string | null>(null);
+  const [cropBannerAberto, setCropBannerAberto] = useState(false);
+  const [modoPreviewBanner, setModoPreviewBanner] = useState("Depois");
+  const [previewBannerAberto, setPreviewBannerAberto] = useState(false);
+  const iframePreviewRef = React.useRef<HTMLIFrameElement>(null);
+
   useEffect(() => {
     carregarSobre();
     carregarEspacos();
     carregarImagensGaleria();
+    carregarBannerInicio();
   }, []);
+
+  useEffect(() => {
+    if (!previewBannerAberto) return;
+
+    iframePreviewRef.current?.contentWindow?.postMessage(
+      {
+        type: "homepage-banner-preview",
+        bannerUrl: modoPreviewBanner === "Depois" ? previewBannerInicio : null,
+      },
+      window.location.origin
+    );
+  }, [modoPreviewBanner, previewBannerAberto, previewBannerInicio]);
+
+  function enviarBannerParaPreview() {
+    iframePreviewRef.current?.contentWindow?.postMessage(
+      {
+        type: "homepage-banner-preview",
+        bannerUrl: modoPreviewBanner === "Depois" ? previewBannerInicio : null,
+      },
+      window.location.origin
+    );
+  }
 
   // Helpers auxiliares offline/online
   function isNetworkError(error: any): boolean {
@@ -97,7 +107,7 @@ export default function EditarSobre() {
     return arquivo.name.split(".").pop()?.toLowerCase() || "webp";
   }
 
-  function converterArquivoParaBase64(file: File): Promise<string> {
+  function converterArquivoParaBase64(file: Blob): Promise<string> {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(reader.result as string);
@@ -115,10 +125,7 @@ export default function EditarSobre() {
     ) {
       return caminhoOuUrl;
     }
-    const { data } = supabase.storage
-      .from("imagens")
-      .getPublicUrl(caminhoOuUrl);
-    return data.publicUrl;
+    return getPublicUrl(caminhoOuUrl);
   }
 
   // --- CARREGAMENTO DE DADOS ---
@@ -222,8 +229,163 @@ export default function EditarSobre() {
     }
   }
 
+  async function carregarBannerInicio() {
+    try {
+      if (db.imagens) {
+        const imagensLocais = await db.imagens
+          .filter((imagem) =>
+            imagem.caminho_arquivo?.startsWith("inicio/") ||
+            imagem.legenda === "Banner da página inicial"
+          )
+          .toArray();
+
+        if (imagensLocais.length > 0) {
+          const banner = imagensLocais[0] as ImagemGaleriaDB;
+          setBannerInicio(banner);
+          setPreviewBannerInicio(obterUrlImagem(banner.caminho_arquivo));
+        }
+      }
+
+      if (navigator.onLine) {
+        const banners = await getLike<ImagemGaleriaDB>(
+          "imagens",
+          "caminho_arquivo",
+          "inicio/%",
+          "id, caminho_arquivo, legenda",
+          "id",
+          false
+        );
+        const banner = banners[0];
+
+        if (banner) {
+          setBannerInicio(banner);
+          setPreviewBannerInicio(obterUrlImagem(banner.caminho_arquivo));
+          await db.imagens.put({
+            id: banner.id,
+            caminho_arquivo: banner.caminho_arquivo,
+            legenda: banner.legenda ?? undefined,
+          });
+        }
+      }
+    } catch (error) {
+      console.error("Erro ao carregar banner da página inicial:", error);
+    }
+  }
+
+  function selecionarBannerInicio(event: React.ChangeEvent<HTMLInputElement>) {
+    const arquivo = event.target.files?.[0];
+    if (!arquivo) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      setCropBannerSrc(reader.result as string);
+      setCropBannerAberto(true);
+    };
+    reader.readAsDataURL(arquivo);
+    event.target.value = "";
+  }
+
+  function concluirRecorteBanner(croppedBlob: Blob) {
+    setCropBannerAberto(false);
+    setCropBannerSrc(null);
+    setNovoBannerInicio(croppedBlob);
+    setPreviewBannerInicio(URL.createObjectURL(croppedBlob));
+    setModoPreviewBanner("Depois");
+  }
+
+  async function salvarBannerInicio() {
+    if (!novoBannerInicio) {
+      alert("Selecione uma imagem para o banner.");
+      return;
+    }
+
+    setSalvandoBannerInicio(true);
+
+    try {
+      if (!navigator.onLine) {
+        const base64 = await converterArquivoParaBase64(novoBannerInicio);
+        const bannerOffline: ImagemGaleriaDB = {
+          id: Date.now(),
+          caminho_arquivo: base64,
+          legenda: "Banner da página inicial",
+        };
+
+        if (bannerInicio) await db.imagens.delete(bannerInicio.id);
+        await db.imagens.put({
+          ...bannerOffline,
+          legenda: bannerOffline.legenda ?? undefined,
+        });
+        setBannerInicio(bannerOffline);
+        setPreviewBannerInicio(base64);
+        setNovoBannerInicio(null);
+        alert("Banner salvo localmente! Ele será sincronizado quando houver conexão.");
+        return;
+      }
+
+      const caminho = `inicio/banner-${crypto.randomUUID()}.webp`;
+
+      await uploadFile(novoBannerInicio, caminho);
+      const banner = await createRecord<ImagemGaleriaDB>("imagens", {
+        trilha_id: null,
+        ponto_interesse_id: null,
+        caminho_arquivo: caminho,
+        legenda: "Banner da página inicial",
+      });
+
+      if (!banner) throw new Error("Não foi possível cadastrar o banner.");
+
+      if (bannerInicio && !bannerInicio.caminho_arquivo.startsWith("data:")) {
+        await deleteFiles([bannerInicio.caminho_arquivo]);
+        await deleteWhere("imagens", "id", bannerInicio.id);
+        await db.imagens.delete(bannerInicio.id);
+      } else if (bannerInicio) {
+        await db.imagens.delete(bannerInicio.id);
+      }
+
+      await db.imagens.put({
+        id: banner.id,
+        caminho_arquivo: banner.caminho_arquivo,
+        legenda: banner.legenda ?? undefined,
+      });
+      setBannerInicio(banner);
+      setPreviewBannerInicio(obterUrlImagem(banner.caminho_arquivo));
+      setNovoBannerInicio(null);
+      alert("Banner da página inicial atualizado com sucesso!");
+    } catch (error: any) {
+      console.error("Erro ao atualizar banner da página inicial:", error);
+      alert(`Não foi possível atualizar o banner.\n\n${error?.message || error}`);
+    } finally {
+      setSalvandoBannerInicio(false);
+    }
+  }
+
+  async function removerBannerInicio() {
+    if (!bannerInicio) return;
+    if (!window.confirm("Deseja remover o banner da página inicial?")) return;
+
+    setSalvandoBannerInicio(true);
+    try {
+      await db.imagens.delete(bannerInicio.id);
+
+      if (navigator.onLine && !bannerInicio.caminho_arquivo.startsWith("data:")) {
+        await deleteFiles([bannerInicio.caminho_arquivo]);
+        await deleteWhere("imagens", "id", bannerInicio.id);
+      }
+
+      setBannerInicio(null);
+      setNovoBannerInicio(null);
+      setPreviewBannerInicio(null);
+      alert("Banner removido. A imagem padrão será exibida.");
+    } catch (error: any) {
+      console.error("Erro ao remover banner da página inicial:", error);
+      alert(`Não foi possível remover o banner.\n\n${error?.message || error}`);
+    } finally {
+      setSalvandoBannerInicio(false);
+    }
+  }
+
   // --- IMAGENS SUPABASE STORAGE ---
-  async function enviarImagem(caminho: string, arquivo: File) {
+  async function enviarImagem(caminho: string, arquivo: Blob) {
     const { error } = await supabase.storage
       .from("imagens")
       .upload(caminho, arquivo, { cacheControl: "3600", upsert: false });
@@ -621,7 +783,53 @@ export default function EditarSobre() {
           </div>
         </div>
 
-        <form className="card vertical gap30" onSubmit={handleSubmit}>
+        <div className="vertical gap15">
+          <div className="card vertical gap15">
+            <h2>Banner da página inicial</h2>
+            <p>Imagem grande exibida no topo da página inicial.</p>
+
+            <button
+              type="button"
+              onClick={() => setPreviewBannerAberto(true)}
+              className="btn-light"
+            >
+              Pré-visualizar página inicial
+            </button>
+
+            <div className="vertical gap5">
+              <label htmlFor="bannerInicio">Selecionar imagem:</label>
+              <input
+                id="bannerInicio"
+                type="file"
+                accept="image/*"
+                onChange={selecionarBannerInicio}
+                disabled={salvandoBannerInicio}
+              />
+            </div>
+
+            <div className="horizontal gap10">
+              <button
+                type="button"
+                onClick={salvarBannerInicio}
+                disabled={salvandoBannerInicio || !novoBannerInicio}
+                className="btnPrimary"
+              >
+                {salvandoBannerInicio ? "Salvando..." : "Salvar banner"}
+              </button>
+              {bannerInicio && (
+                <button
+                  type="button"
+                  onClick={removerBannerInicio}
+                  disabled={salvandoBannerInicio}
+                  className="btnDanger"
+                >
+                  Remover
+                </button>
+              )}
+            </div>
+          </div>
+
+          <form className="card vertical gap30" onSubmit={handleSubmit}>
           {/* Informações Gerais */}
           <div className="vertical gap15">
             <h2>Informações gerais</h2>
@@ -871,7 +1079,8 @@ export default function EditarSobre() {
           <button type="submit" disabled={salvando} className="btnPrimary">
             {salvando ? "Salvando..." : "Salvar Alterações"}
           </button>
-        </form>
+          </form>
+        </div>
       </section>
 
       {/* MODAL ADICIONAR ESPAÇO */}
@@ -980,6 +1189,70 @@ export default function EditarSobre() {
                 </button>
               </div>
             </div>
+          </div>,
+          document.body
+        )}
+
+      {cropBannerAberto && cropBannerSrc &&
+        createPortal(
+          <ImageCropperModal
+            imageSrc={cropBannerSrc}
+            title="Ajustar banner da página inicial"
+            aspectRatio="wide"
+            size={560}
+            onCropComplete={concluirRecorteBanner}
+            onCancel={() => {
+              setCropBannerAberto(false);
+              setCropBannerSrc(null);
+              setNovoBannerInicio(null);
+            }}
+          />,
+          document.body
+        )}
+
+      {previewBannerAberto &&
+        createPortal(
+          <div
+            className="homepagePreviewOverlay"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) {
+                setPreviewBannerAberto(false);
+              }
+            }}
+          >
+            <section
+              className="homepagePreviewDialog vertical gap15"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Pré-visualização da página inicial"
+            >
+              <div className="horizontal alignCenter spaceBetween">
+                <h2>Pré-visualização da página inicial</h2>
+                <div className="horizontal alignCenter gap10">
+                  <Switch
+                    options={["Antes", "Depois"]}
+                    value={modoPreviewBanner}
+                    onChange={setModoPreviewBanner}
+                    style="traced"
+                  />
+                  <button
+                    type="button"
+                    className="homepagePreviewClose"
+                    onClick={() => setPreviewBannerAberto(false)}
+                    aria-label="Fechar pré-visualização"
+                  >
+                    ×
+                  </button>
+                </div>
+              </div>
+              <iframe
+                ref={iframePreviewRef}
+                className="homepagePreviewIframe"
+                src="/?bannerPreview=1"
+                title="Página inicial"
+                onLoad={enviarBannerParaPreview}
+              />
+            </section>
           </div>,
           document.body
         )}

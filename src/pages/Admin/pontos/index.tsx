@@ -1,15 +1,22 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { db, type PontoInteresseDB } from "../../../lib/dexie";
 import SimpleButton from "../../../components/ui/buttons/SimpleButton";
 import Select from "../../../components/ui/form/Select";
 import { createPortal } from "react-dom";
 import type Trilha from "../../Trilhas/TrilhaInfo";
 import distancia from "../../../assets/icons/Distancia-light.webp";
-import { supabase } from "../../../lib/supabase";
+import { supabase } from "../../../lib/services/crud";
 import ProtectedRoute from "../../../components/Protected";
 import QrCodeModal from "../../../components/ui/QrCodeModal";
 import '../../_styles/admin.css';
 import { Link } from "react-router-dom";
+
+const ORDER_OPTIONS = {
+    "Nome A-Z": (a: PontoInteresseDB, b: PontoInteresseDB) => a.nome.localeCompare(b.nome),
+    "Nome Z-A": (a: PontoInteresseDB, b: PontoInteresseDB) => b.nome.localeCompare(a.nome),
+} as const;
+
+type OrderKey = keyof typeof ORDER_OPTIONS;
 
 export default function AdminPontos() {
 
@@ -38,13 +45,6 @@ export default function AdminPontos() {
         setPontoSelecionada(null);
     }
 
-    const order = {
-        "Nome A-Z": (a: PontoInteresseDB, b: PontoInteresseDB) => a.nome.localeCompare(b.nome),
-        "Nome Z-A": (a: PontoInteresseDB, b: PontoInteresseDB) => b.nome.localeCompare(a.nome),
-    } as const;
-
-    type OrderKey = keyof typeof order;
-
     const [orderKey, setOrderKey] = useState<OrderKey>("Nome A-Z");
     const [search, setSearch] = useState("");
 
@@ -69,9 +69,14 @@ export default function AdminPontos() {
         loadData();
     }, []);
 
+    const trilhaPorId = useMemo(
+        () => new Map(trilhas.map((trilha) => [Number(trilha.id), trilha])),
+        [trilhas]
+    );
+
     const findTrilha = (ponto: PontoInteresseDB) => {
         if (!ponto.trilha_id) return null;
-        return trilhas?.find(t => Number(t.id) === Number(ponto.trilha_id)) || null;
+        return trilhaPorId.get(Number(ponto.trilha_id)) ?? null;
     }
 
     const abrirExcluir = (ponto: any) => {
@@ -85,23 +90,27 @@ export default function AdminPontos() {
     };
 
     // Aplica a busca por nome do ponto, planta ou nome da trilha e ordena os resultados
-    const pontosFiltrados = pontos
-        .filter((ponto) => {
-            const termo = search.toLowerCase().trim();
-            if (!termo) return true;
+    const pontosFiltrados = useMemo(() => {
+        const termo = search.toLowerCase().trim();
+        return pontos
+            .filter((ponto) => {
+                if (!termo) return true;
 
-            const nomePonto = ponto.nome?.toLowerCase() || "";
-            const plantaPonto = ponto.planta?.toLowerCase() || "";
-            const trilha = findTrilha(ponto);
-            const nomeTrilha = trilha?.nome?.toLowerCase() || "";
+                const nomePonto = ponto.nome?.toLowerCase() || "";
+                const plantaPonto = ponto.planta?.toLowerCase() || "";
+                const nomeTrilha =
+                    (ponto.trilha_id
+                        ? trilhaPorId.get(Number(ponto.trilha_id))?.nome.toLowerCase()
+                        : "") || "";
 
-            return (
-                nomePonto.includes(termo) ||
-                plantaPonto.includes(termo) ||
-                nomeTrilha.includes(termo)
-            );
-        })
-        .sort(order[orderKey]);
+                return (
+                    nomePonto.includes(termo) ||
+                    plantaPonto.includes(termo) ||
+                    nomeTrilha.includes(termo)
+                );
+            })
+            .sort(ORDER_OPTIONS[orderKey]);
+    }, [orderKey, pontos, search, trilhaPorId]);
 
     return (
         <ProtectedRoute>
@@ -147,7 +156,7 @@ export default function AdminPontos() {
                                 Cadastrar ponto
                             </SimpleButton>
                             <Select
-                                options={Object.keys(order)}
+                                options={Object.keys(ORDER_OPTIONS)}
                                 value={orderKey}
                                 onChange={(value) =>
                                     setOrderKey(value as OrderKey)
@@ -164,7 +173,7 @@ export default function AdminPontos() {
                         id="filtros"
                     >
                         <Select
-                            options={Object.keys(order)}
+                            options={Object.keys(ORDER_OPTIONS)}
                             value={orderKey}
                             onChange={(value) =>
                                 setOrderKey(value as OrderKey)

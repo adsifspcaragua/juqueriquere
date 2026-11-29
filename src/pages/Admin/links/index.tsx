@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { supabase } from "../../../lib/supabase";
+import { supabase } from "../../../lib/services/crud";
 import ProtectedRoute from "../../../components/Protected";
 import "../../_styles/admin.css";
 import "../../../style.css";

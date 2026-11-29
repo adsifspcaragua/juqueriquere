@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { supabase } from "../../../../lib/supabase.ts";
+import { supabase } from "../../../../lib/services/crud";
 import { db, type ImagemDB } from "../../../../lib/dexie.ts";
 import { createRecord } from "../../../../lib/services/crud.ts";
 import { uploadImagem } from "../../../../lib/services/images.ts";

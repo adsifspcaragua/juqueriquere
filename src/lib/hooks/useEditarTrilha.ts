@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { db, type ImagemDB, type TrilhaDB } from "../../lib/dexie.ts";
-import { supabase } from "../supabase.ts";
+import { supabase } from "../services/crud";
 import { convertToWebP, fileToBase64 } from "../../utils/imageConverter.ts";
 import { convertKmlToGeoJson } from "../../utils/kmlConverter.ts";
 import { uploadImagem } from "../../lib/services/images.ts";

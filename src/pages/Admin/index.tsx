@@ -1,7 +1,7 @@
 import SimpleButton from "../../components/ui/buttons/SimpleButton";
 import '../_styles/admin.css'
 import { useState, useEffect } from "react";
-import { supabase } from "../../lib/supabase";
+import { supabase } from "../../lib/services/crud";
 import ProtectedRoute from "../../components/Protected";
 import { logout } from '../../lib/auth';
 import { useNavigate } from 'react-router-dom';

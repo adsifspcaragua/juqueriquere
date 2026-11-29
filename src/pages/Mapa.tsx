@@ -38,18 +38,38 @@ export default function Explorar() {
     }, []);
 
     useEffect(() => {
+        let active = true;
+
         async function carregarPontos() {
-            if(!trilhaSelecionada) return;
-            const lengthPontos = await db.pontos_interesse.where('trilha_id').equals(Number(trilhaSelecionada)).count();
-            const pontos = await db.pontos_interesse.where('trilha_id').equals(Number(trilhaSelecionada)).limit(4).toArray();
-            if(pontos)setPontosDados(pontos)
-            if(lengthPontos)setPontosSize([pontos.length, lengthPontos]);
-            else{
-                setPontosSize([0, 0]);
+            setPontosDados([]);
+            setPontosSize([0, 0]);
+            if (trilhaSelecionada === undefined) return;
+
+            try {
+                const query = db.pontos_interesse
+                    .where('trilha_id')
+                    .equals(Number(trilhaSelecionada));
+                const [lengthPontos, pontos] = await Promise.all([
+                    query.count(),
+                    query.limit(4).toArray(),
+                ]);
+
+                if (active) {
+                    setPontosDados(pontos);
+                    setPontosSize([pontos.length, lengthPontos]);
+                }
+            } catch (error) {
+                if (active) {
+                    console.error("Erro ao carregar pontos da trilha selecionada:", error);
+                }
             }
-            
         }
+
         carregarPontos();
+
+        return () => {
+            active = false;
+        };
     }, [trilhaSelecionada]);
 
     const trilhaAtual =
@@ -129,7 +149,7 @@ export default function Explorar() {
                         {/* Repasse o array de IDs (trilha + ramais) e garanta que o onClick atualize o estado da trilha principal */}
                         <Map
                             highlight={highlightIds}
-                            onClick={(trailId, _ramalId) => setTrilhaSelecionada(trailId)}
+                            onClick={(trailId) => setTrilhaSelecionada(trailId)}
                         />
                     </div>
                 </div>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { supabase } from "../../../../lib/supabase.ts";
+import { supabase } from "../../../../lib/services/crud";
 import { db, type ImagemDB, type PontoInteresseDB } from "../../../../lib/dexie.ts";
 import SimpleButton from "../../../../components/ui/buttons/SimpleButton.tsx";
 import DraggableCarousel from "../../../../components/ui/DraggableCarousel.tsx";

@@ -1,4 +1,4 @@
-import { supabase } from "../supabase";
+import { supabase } from "./crud";
 import { db } from "../dexie";
 
 type TipoEntidade = "trilha" | "ponto";

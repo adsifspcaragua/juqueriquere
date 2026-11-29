@@ -1,4 +1,4 @@
-import { supabase } from "../supabase";
+import { supabase } from "./crud";
 
 export async function uploadImagem(
     arquivo: File | Blob,

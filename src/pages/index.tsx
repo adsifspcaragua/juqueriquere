@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { usePageTitle } from "../lib/hooks/usePageTitle.ts";
+import { getLike, getPublicUrl } from "../lib/services/crud";
+import { db } from "../lib/dexie";
 
 import SimpleButton from "../components/ui/buttons/SimpleButton.tsx";
 import Scanner from "../components/Scanner.tsx";
@@ -11,11 +13,84 @@ import Logo from '../assets/logo.webp';
 import { InstallPrompt } from "../utils/InstallPrompt.tsx";
 import { IosInstallPrompt } from "../utils/IosInstallPrompt.tsx";
 
-export default function index(){
+export default function Index(){
 
     usePageTitle("Início");
 	
 	const [openScanner, setOpenScanner] = useState(false);
+	const [bannerUrl, setBannerUrl] = useState<string | null>(null);
+
+	useEffect(() => {
+		const isBannerPreview = new URLSearchParams(window.location.search).has("bannerPreview");
+		const handleBannerPreview = (event: MessageEvent) => {
+			if (event.origin !== window.location.origin) return;
+			if (event.data?.type !== "homepage-banner-preview") return;
+			if (event.data.bannerUrl !== null && typeof event.data.bannerUrl !== "string") return;
+
+			setBannerUrl(event.data.bannerUrl);
+		};
+
+		if (isBannerPreview) {
+			window.addEventListener("message", handleBannerPreview);
+			return () => window.removeEventListener("message", handleBannerPreview);
+		}
+
+		let ativo = true;
+
+		async function carregarBanner() {
+			try {
+				const imagensLocais = await db.imagens
+					.filter((imagem) =>
+						imagem.caminho_arquivo?.startsWith("inicio/") ||
+						imagem.legenda === "Banner da página inicial"
+					)
+					.toArray();
+
+				if (ativo && imagensLocais.length > 0) {
+					const caminho = imagensLocais[0].caminho_arquivo;
+					if (caminho.startsWith("data:") || caminho.startsWith("http")) {
+						setBannerUrl(caminho);
+					} else {
+						setBannerUrl(getPublicUrl(caminho));
+					}
+				}
+
+				if (navigator.onLine) {
+					const banners = await getLike<{ id: number; caminho_arquivo: string; legenda?: string | null }>(
+						"imagens",
+						"caminho_arquivo",
+						"inicio/%",
+						"id, caminho_arquivo, legenda",
+						"id",
+						false
+					);
+					const data = banners[0];
+
+					if (data) {
+						await db.imagens.put({
+							id: data.id,
+							caminho_arquivo: data.caminho_arquivo,
+							legenda: data.legenda ?? undefined,
+						});
+						if (ativo) {
+							if (data.caminho_arquivo.startsWith("http")) {
+								setBannerUrl(data.caminho_arquivo);
+							} else {
+								setBannerUrl(getPublicUrl(data.caminho_arquivo));
+							}
+						}
+					}
+				}
+			} catch (error) {
+				console.error("Erro ao carregar banner da página inicial:", error);
+			}
+		}
+
+		carregarBanner();
+		return () => {
+			ativo = false;
+		};
+	}, []);
 
 	useEffect(() => {
 		if (openScanner) {
@@ -35,7 +110,12 @@ export default function index(){
 			<IosInstallPrompt/>
 
 			<div className="vertical gap30">
-				<div className="bannerInicio horizontal">
+				<div
+					className="bannerInicio horizontal"
+					style={bannerUrl ? {
+						backgroundImage: `linear-gradient(rgba(0, 0, 0, 0.6)), url("${bannerUrl}")`
+					} : undefined}
+				>
 					<div className="conteudo vertical">
 						<div className="paddingHeader"></div>
 						<img src={Logo} alt="Logo Parque" />

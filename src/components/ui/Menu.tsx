@@ -1,7 +1,7 @@
 import type Trilha from '../../pages/Trilhas/TrilhaInfo.tsx';
 import SimpleButton from '../../components/ui/buttons/SimpleButton.tsx';
 import { useEffect, useState } from 'react';
-import { supabase } from '../../lib/supabase';
+import { supabase } from '../../lib/services/crud';
 import { db, type PontoInteresseDB } from '../../lib/dexie.ts';
 import { useNavigate, useLocation } from 'react-router-dom';
 import '../styles/Menu.css';

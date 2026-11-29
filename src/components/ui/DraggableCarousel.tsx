@@ -19,62 +19,100 @@ const NativeCarousel = ({
     const containerRef = useRef<HTMLDivElement>(null);
     const scrollTimeout = useRef<number | null>(null);
 
-    // Auxiliares
-    const getCardWidth = (): number => {
-        const firstCard = containerRef.current?.children[0] as HTMLElement;
-        return firstCard ? firstCard.offsetWidth + 10 : 0;
+    const getCardOffset = (idx: number): number => {
+        const container = containerRef.current;
+        const card = container?.children[idx] as HTMLElement | undefined;
+        if (!container || !card) return 0;
+
+        const containerRect = container.getBoundingClientRect();
+        const cardRect = card.getBoundingClientRect();
+        const scrollPadding = Number.parseFloat(getComputedStyle(container).scrollPaddingLeft) || 0;
+        return container.scrollLeft
+            + cardRect.left
+            - containerRect.left
+            - container.clientLeft
+            - scrollPadding;
     };
 
     const getIdFromIndex = (idx: number): string | number => {
         const currentItem = items[idx];
         if (isValidElement(currentItem)) {
-            const props = currentItem.props as { id?: string | number };
+            const props = currentItem.props as {
+                id?: string | number;
+                ponto?: { id?: string | number; nome?: string };
+            };
             if (props.id !== undefined) return props.id;
+            if (props.ponto?.nome !== undefined) return props.ponto.nome;
+            if (props.ponto?.id !== undefined) return props.ponto.id;
         }
         return idx;
+    };
+
+    const getIdFromItem = (item: ReactNode): string | number | undefined => {
+        if (!isValidElement(item)) return undefined;
+
+        const props = item.props as {
+            id?: string | number;
+            ponto?: { id?: string | number; nome?: string };
+        };
+        return props.id ?? props.ponto?.nome ?? props.ponto?.id;
     };
 
     const getIndexFromId = (id?: string | number): number => {
         if (id === undefined || items.length === 0) return -1;
         return items.findIndex((item) => {
-            if (isValidElement(item)) {
-                const props = item.props as { id?: string | number };
-                return props.id === id;
-            }
-            return false;
+            const itemId = getIdFromItem(item);
+            return itemId !== undefined && String(itemId) === String(id);
         });
     };
 
     // Resolve o índice atual durante a renderização, impedindo dupla renderização
     const computedIndexFromProp = getIndexFromId(activeId);
-    const isControlled = activeId !== undefined && computedIndexFromProp !== -1;
-    const currentIndex = isControlled ? computedIndexFromProp : internalIndex;
+    const isControlled = activeId !== undefined;
+    const currentIndex = isControlled
+        ? Math.max(0, computedIndexFromProp)
+        : Math.min(Math.max(0, internalIndex), Math.max(0, items.length - 1));
 
     useEffect(() => {
-        if (isControlled && containerRef.current) {
-            containerRef.current.scrollTo({
-                left: computedIndexFromProp * getCardWidth(),
+        const container = containerRef.current;
+        if (!isControlled || !container) return;
+
+        const targetOffset = getCardOffset(currentIndex);
+        if (Math.abs(targetOffset - container.scrollLeft) > 1) {
+            container.scrollTo({
+                left: targetOffset,
                 behavior: 'smooth',
             });
         }
-    }, [isControlled, computedIndexFromProp]); // Dispara apenas quando o ID controlado muda
+    }, [isControlled, currentIndex]);
+
+    useEffect(() => {
+        return () => {
+            if (scrollTimeout.current !== null) {
+                window.clearTimeout(scrollTimeout.current);
+            }
+        };
+    }, []);
 
     const scrollToIndex = (newIndex: number) => {
         if (newIndex < 0 || newIndex >= items.length) return;
 
-        if (!isControlled) {
-            setInternalIndex(newIndex);
+        if (isControlled) {
+            onChange?.(getIdFromIndex(newIndex));
+            return;
         }
 
+        setInternalIndex(newIndex);
         containerRef.current?.scrollTo({
-            left: newIndex * getCardWidth(),
+            left: getCardOffset(newIndex),
             behavior: 'smooth',
         });
-
         onChange?.(getIdFromIndex(newIndex));
     };
 
-    const handleArrow = (direction: number) => {
+    const handleArrow = (event: React.MouseEvent<HTMLElement>, direction: number) => {
+        event.preventDefault();
+        event.stopPropagation();
         scrollToIndex(currentIndex + direction);
     };
 
@@ -85,10 +123,21 @@ const NativeCarousel = ({
 
         scrollTimeout.current = window.setTimeout(() => {
             const container = containerRef.current;
-            const cardWidth = getCardWidth();
-            if (!container || cardWidth === 0) return;
+            if (!container || items.length === 0) return;
 
-            const newIndex = Math.round(container.scrollLeft / cardWidth);
+            const containerRect = container.getBoundingClientRect();
+            const scrollPadding = Number.parseFloat(getComputedStyle(container).scrollPaddingLeft) || 0;
+            const newIndex = Array.from(container.children).reduce((closestIndex, child, index) => {
+                const childRect = child.getBoundingClientRect();
+                const currentDistance = Math.abs(
+                    childRect.left - containerRect.left - container.clientLeft - scrollPadding
+                );
+                const closestRect = container.children[closestIndex].getBoundingClientRect();
+                const closestDistance = Math.abs(
+                    closestRect.left - containerRect.left - container.clientLeft - scrollPadding
+                );
+                return currentDistance < closestDistance ? index : closestIndex;
+            }, 0);
 
             if (newIndex !== currentIndex && newIndex >= 0 && newIndex < items.length) {
                 if (!isControlled) {
@@ -96,7 +145,7 @@ const NativeCarousel = ({
                 }
                 onChange?.(getIdFromIndex(newIndex));
             }
-        }, 100);
+        }, 250);
     };
 
     return (
@@ -106,7 +155,7 @@ const NativeCarousel = ({
                     <div className="circleButton left">
                         <SimpleButton
                             icon="Left"
-                            onClick={() => handleArrow(-1)}
+                            onClick={(event) => handleArrow(event, -1)}
                         />
                     </div>
                 </div>
@@ -119,7 +168,10 @@ const NativeCarousel = ({
             >
                 {items.length > 0 ? (
                     items.map((item, idx) => (
-                        <div key={idx} className="carrosselCard carrosselCardFrame">
+                        <div
+                            key={isValidElement(item) && item.key !== null ? item.key : idx}
+                            className="carrosselCard carrosselCardFrame"
+                        >
                             {item}
                         </div>
                     ))
@@ -138,7 +190,7 @@ const NativeCarousel = ({
                     <div className="circleButton right">
                         <SimpleButton
                             icon="Right"
-                            onClick={() => handleArrow(1)}
+                            onClick={(event) => handleArrow(event, 1)}
                         />
                     </div>
                 </div>

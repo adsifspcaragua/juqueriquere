@@ -86,6 +86,7 @@ export interface EspacoParqueDB {
   descricao: string;
   imagem_id?: number | null;
   ordem: number;
+  caminho_imagem_local?: string;
   created_at?: string;
   updated_at?: string;
 }
