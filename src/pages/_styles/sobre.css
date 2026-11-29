@@ -1,0 +1,41 @@
+.sobreLoadingScreen {
+  display: grid;
+  min-height: 75dvh;
+  place-items: center;
+}
+
+.sobreLoadingCard {
+  width: min(100%, 440px);
+  padding: clamp(24px, 5vw, 40px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 20px;
+  background: rgba(0, 68, 51, 0.3);
+  box-shadow: 0 16px 48px rgba(0, 50, 37, 0.2);
+  backdrop-filter: blur(12px);
+}
+
+.sobreLoadingCard > img {
+  width: min(100%, 240px);
+  height: auto;
+}
+
+.sobreLoadingSpinner {
+  width: 44px;
+  aspect-ratio: 1;
+  border: 4px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: sobre-loading-spin 0.9s linear infinite;
+}
+
+@keyframes sobre-loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sobreLoadingSpinner {
+    animation: none;
+  }
+}

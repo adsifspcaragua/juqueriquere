@@ -15,7 +15,7 @@ O site reúne informações para planejar uma visita ao parque, conhecer suas tr
 - **Mapa interativo:** navegue pelas trilhas e pontos. A seleção no mapa e o carrossel de trilhas permanecem sincronizados.
 - **QR Codes:** acesso a informações dos locais e espécies por QR Code, com suporte à leitura pela câmera do dispositivo.
 - **Área administrativa:** gerenciamento de trilhas, pontos e informações do parque; o banner da página inicial também pode ser substituído, recortado e pré-visualizado.
-- **PWA e uso offline:** o aplicativo pode ser instalado. Páginas e dados previamente armazenados em cache podem continuar disponíveis sem conexão; o conteúdo disponível depende do cache local e da sincronização anterior.
+- **PWA e uso offline:** o aplicativo pode ser instalado. Na abertura e ao recuperar a conexão, os textos públicos de trilhas, pontos e informações do parque são sincronizados para o IndexedDB; os links do rodapé também são armazenados localmente. Essa sincronização de conteúdo não baixa arquivos de imagem. A disponibilidade offline depende de o aplicativo e os dados terem sido carregados/cacheados antes.
 
 ## Tecnologias
 

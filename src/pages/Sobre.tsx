@@ -6,6 +6,7 @@ import { db, type EspacoParqueDB, type SobreDB as Sobre } from "../lib/dexie";
 import Logo from "../assets/logo.webp";
 import SimpleButton from "../components/ui/buttons/SimpleButton";
 import imgNotFound from "../assets/img/imgNotFound.webp";
+import "./_styles/sobre.css";
 
 interface EspacoParqueComImagem extends EspacoParqueDB {
   imagemUrl?: string;
@@ -596,6 +597,30 @@ export default function Sobre() {
     };
   }, []);
 
+  if (carregando && !sobre) {
+    return (
+      <>
+        <div className="paddingHeader"></div>
+        <section
+          className="sobreLoadingScreen"
+          id="sobre"
+          role="status"
+          aria-live="polite"
+          aria-label="Carregando informações do parque"
+        >
+          <div className="sobreLoadingCard vertical center gap15">
+            <img src={Logo} alt="Parque Natural Municipal do Juqueriquerê" />
+            <span className="sobreLoadingSpinner" aria-hidden="true"></span>
+            <div className="vertical center gap5">
+              <h1>Sobre o parque</h1>
+              <p>Carregando informações do parque...</p>
+            </div>
+          </div>
+        </section>
+      </>
+    );
+  }
+
   return (
     <>
       <div className="paddingHeader"></div>
@@ -615,176 +640,97 @@ export default function Sobre() {
           />
         </div>
 
-        {carregando && !sobre ? (
-          <p>
-            Carregando informações do parque...
-          </p>
-        ) : (
-          <>
-            {/* ==========================================================
-                SOBRE O PARQUE
-            ========================================================== */}
-
-            <div className="desktopWrap1-2 gap30">
-              <div className="vertical gap15">
-                <h1>Sobre o parque</h1>
-
-                <p>
-                  {sobre?.descricao}
-
-                  <br />
-                  <br />
-
-                  {sobre?.area}
-                </p>
-              </div>
-
-              {/* GALERIA */}
-
-              <div
-                className="carrossel horizontal galeria"
-              >
-                {imagensGaleria.map(
-                  (imagem) => (
-                    <ImagemGaleriaCard
-                      key={imagem.id}
-                      imagem={imagem}
-                    />
-                  )
-                )}
-              </div>
-            </div>
-
-            <div className="linhaPontilhadaLight"></div>
-
-            {/* ==========================================================
-                ESPAÇOS DO PARQUE
-            ========================================================== */}
-
-            <h1>Espaços do Parque</h1>
-
-            <div
-              className="carrossel horizontal"
-              id="carrosselEspacos"
-            >
-              {espacos.map(
-                (espaco) => (
-                  <div
-                    key={espaco.id}
-                    className="carrosselCard espacoCard vertical"
-                    style={{
-                      backgroundImage: `url(${espaco.imagemUrl ||
-                        imgNotFound
-                        })`,
-                    }}
-                  >
-                    <div className="fade vertical gap5">
-                      <h1>
-                        {espaco.titulo}
-                      </h1>
-
-                      <p>
-                        {espaco.descricao}
-                      </p>
-                    </div>
-                  </div>
-                )
-              )}
-            </div>
-
-            <div className="linhaPontilhadaLight"></div>
-
-            {/* ==========================================================
-                ACESSIBILIDADE
-            ========================================================== */}
-
-            <div className="vertical gap5">
-              <h1>
-                {sobre?.acessibilidade_titulo ||
-                  "Acessibilidade"}
-              </h1>
-
+        {/* SOBRE O PARQUE */}
+          <div className="desktopWrap1-2 gap30">
+            <div className="vertical gap15">
+              <h1>Sobre o parque</h1>
               <p>
-                {sobre?.acessibilidade_descricao}
+                {sobre?.descricao}
+                <br />
+                <br />
+                {sobre?.area}
               </p>
             </div>
 
-            <div className="linhaPontilhadaLight"></div>
-
-            {/* ==========================================================
-                VISITE O PARQUE
-            ========================================================== */}
-
-            <h1>Visite o Parque</h1>
-
-            <div className="vertical gap15 desktopWrap3">
-              {/* VISITAS EM GRUPO */}
-
-              <div
-                className="vertical card"
-                id="cardGrupo"
-              >
-                <h1>
-                  {sobre?.visitas_grupo_titulo}
-                </h1>
-
-                <p>
-                  {sobre?.visitas_grupo_descricao}
-                </p>
-
-                {sobre?.email_agendamento && (
-                  <SimpleButton
-                    tema="dark"
-                    raio="10"
-                    path={`mailto:${sobre.email_agendamento}`}
-                  >
-                    Enviar e-mail
-                  </SimpleButton>
-                )}
-              </div>
-
-              {/* HORÁRIO */}
-
-              <div
-                className="vertical card"
-                id="cardHorario"
-              >
-                <h1>
-                  {sobre?.horario_titulo}
-                </h1>
-
-                <p>
-                  {sobre?.horario_descricao}
-                </p>
-              </div>
-
-              {/* ENDEREÇO */}
-
-              <div
-                className="vertical card"
-                id="cardEndereco"
-              >
-                <h1>
-                  {sobre?.endereco_titulo}
-                </h1>
-
-                <p>
-                  {sobre?.endereco_descricao}
-                </p>
-
-                {sobre?.link_mapa && (
-                  <SimpleButton
-                    tema="dark"
-                    raio="10"
-                    path={sobre.link_mapa}
-                  >
-                    Ver rotas
-                  </SimpleButton>
-                )}
-              </div>
+            <div className="carrossel horizontal galeria">
+              {imagensGaleria.map((imagem) => (
+                <ImagemGaleriaCard key={imagem.id} imagem={imagem} />
+              ))}
             </div>
-          </>
-        )}
+          </div>
+
+          <div className="linhaPontilhadaLight" />
+
+          {/* ESPAÇOS DO PARQUE */}
+          <h1>Espaços do Parque</h1>
+
+          <div
+            className="carrossel horizontal"
+            id="carrosselEspacos"
+          >
+            {espacos.map((espaco) => (
+              <div
+                key={espaco.id}
+                className="carrosselCard espacoCard vertical"
+                style={{
+                  backgroundImage: `url(${espaco.imagemUrl || imgNotFound})`,
+                }}
+              >
+                <div className="fade vertical gap5">
+                  <h1>{espaco.titulo}</h1>
+                  <p>{espaco.descricao}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="linhaPontilhadaLight" />
+
+          {/* ACESSIBILIDADE */}
+          <div className="vertical gap5">
+            <h1>{sobre?.acessibilidade_titulo || "Acessibilidade"}</h1>
+            <p>{sobre?.acessibilidade_descricao}</p>
+          </div>
+
+          <div className="linhaPontilhadaLight" />
+
+          {/* VISITE O PARQUE */}
+          <h1>Visite o Parque</h1>
+
+          <div className="vertical gap15 desktopWrap3">
+            <div className="vertical card" id="cardGrupo">
+              <h1>{sobre?.visitas_grupo_titulo}</h1>
+              <p>{sobre?.visitas_grupo_descricao}</p>
+              {sobre?.email_agendamento && (
+                <SimpleButton
+                  tema="dark"
+                  raio="10"
+                  path={`mailto:${sobre.email_agendamento}`}
+                >
+                  Enviar e-mail
+                </SimpleButton>
+              )}
+            </div>
+
+            <div className="vertical card" id="cardHorario">
+              <h1>{sobre?.horario_titulo}</h1>
+              <p>{sobre?.horario_descricao}</p>
+            </div>
+
+            <div className="vertical card" id="cardEndereco">
+              <h1>{sobre?.endereco_titulo}</h1>
+              <p>{sobre?.endereco_descricao}</p>
+              {sobre?.link_mapa && (
+                <SimpleButton
+                  tema="dark"
+                  raio="10"
+                  path={sobre.link_mapa}
+                >
+                  Ver rotas
+                </SimpleButton>
+              )}
+            </div>
+          </div>
       </section>
     </>
   );

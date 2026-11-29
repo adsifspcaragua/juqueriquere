@@ -1,5 +1,10 @@
 import { useEffect } from "react";
-import { sincronizarImagens, sincronizarTrilhas, sincronizarPontos } from "../services/sync";
+import {
+  sincronizarConteudoPublico,
+  sincronizarImagens,
+  sincronizarPontos,
+  sincronizarTrilhas,
+} from "../services/sync";
 
 export function useSync() {
   useEffect(() => {
@@ -7,8 +12,11 @@ export function useSync() {
       if (!navigator.onLine) return;
 
       try {
-        await sincronizarTrilhas();
-        await sincronizarPontos();
+        await Promise.all([
+          sincronizarTrilhas(),
+          sincronizarPontos(),
+          sincronizarConteudoPublico(),
+        ]);
         //await sincronizarImagens();
       } catch (err) {
         console.error("Erro na sincronização:", err);
@@ -16,6 +24,9 @@ export function useSync() {
     }
 
     run();
+
+    window.addEventListener("online", run);
+    return () => window.removeEventListener("online", run);
   }, []);
 }
 

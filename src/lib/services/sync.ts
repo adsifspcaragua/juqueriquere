@@ -133,6 +133,15 @@ export async function sincronizarPontos() {
   await sincronizarTabela("pontos_interesse", db.pontos_interesse);
 }
 
+export async function sincronizarConteudoPublico() {
+  if (!navigator.onLine) return;
+
+  await Promise.all([
+    sincronizarTabela("sobre", db.sobre),
+    sincronizarTabela("espacos_parque", db.espacos_parque),
+  ]);
+}
+
 export async function sincronizarImagens() {
   if (!navigator.onLine) return;
 

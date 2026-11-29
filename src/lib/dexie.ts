@@ -91,6 +91,14 @@ export interface EspacoParqueDB {
   updated_at?: string;
 }
 
+export interface LinksDB {
+  id: number;
+  Instagram: string | null;
+  Whatsapp: string | null;
+  email: string | null;
+  created_at?: string;
+}
+
 export class JuqueriquereDB extends Dexie {
   trilhas!: Table<TrilhaDB>;
   pontos_interesse!: Table<PontoInteresseDB>;
@@ -100,6 +108,7 @@ export class JuqueriquereDB extends Dexie {
   metadata!: Table<MetadataDB>;
   sobre!: Table<SobreDB, number>;
   espacos_parque!: Table<EspacoParqueDB, number>;
+  links!: Table<LinksDB, number>;
 
   constructor() {
     super("JuqueriquereDB");
@@ -131,6 +140,18 @@ export class JuqueriquereDB extends Dexie {
       metadata: "chave",
       sobre: "id",
       espacos_parque: "id,ordem"
+    });
+
+    this.version(4).stores({
+      trilhas: "id",
+      pontos_interesse: "id,trilha_id",
+      ramais: "id",
+      informacoes_parque: "id",
+      imagens: "id,trilha_id,ponto_interesse_id",
+      metadata: "chave",
+      sobre: "id",
+      espacos_parque: "id,ordem",
+      links: "id"
     });
   }
 }

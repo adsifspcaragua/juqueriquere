@@ -3,13 +3,10 @@ import meioAmbiente from "../../assets/meioAmbiente.webp";
 import { Link } from "react-router-dom";
 import logo from "../../assets/logo.webp";
 import { supabase } from "../../lib/services/crud";
+import { db, type LinksDB } from "../../lib/dexie";
 import "../styles/Footer.css";
 
-interface Links {
-    Instagram: string | null;
-    Whatsapp: string | null;
-    email: string | null;
-}
+type Links = Pick<LinksDB, "Instagram" | "Whatsapp" | "email">;
 
 export default function Footer() {
     const [links, setLinks] = useState<Links>({
@@ -19,31 +16,58 @@ export default function Footer() {
     });
 
     useEffect(() => {
-        async function carregarLinks() {
-            const { data, error } = await supabase
-                .from("links")
-                .select("*")
-                .limit(1)
-                .maybeSingle();
+        let ativo = true;
 
-            if (error) {
-                console.error(
-                    "Erro ao carregar links:",
-                    error
-                );
-                return;
+        function atualizarLinks(data: Links) {
+            if (!ativo) return;
+            setLinks({
+                Instagram: data.Instagram ?? null,
+                Whatsapp: data.Whatsapp?.replace(/\D/g, "") ?? null,
+                email: data.email ?? null,
+            });
+        }
+
+        async function carregarLinks() {
+            try {
+                const linksLocais = await db.links.orderBy("id").first();
+                if (linksLocais) atualizarLinks(linksLocais);
+            } catch (error) {
+                console.error("Erro ao carregar links locais:", error);
             }
 
-            if (data) {
-                setLinks({
+            if (!navigator.onLine) return;
+
+            try {
+                const { data, error } = await supabase
+                    .from("links")
+                    .select("id, Instagram, Whatsapp, email")
+                    .order("id", { ascending: true })
+                    .limit(1)
+                    .maybeSingle();
+
+                if (error) throw error;
+                if (!data) return;
+
+                const linksAtualizados: LinksDB = {
+                    id: data.id,
                     Instagram: data.Instagram ?? null,
-                    Whatsapp: data.Whatsapp?.replace(/\D/g, "") ?? null,
+                    Whatsapp: data.Whatsapp ?? null,
                     email: data.email ?? null,
-                });
+                };
+                await db.links.put(linksAtualizados);
+                atualizarLinks(linksAtualizados);
+            } catch (error) {
+                console.error("Erro ao sincronizar links:", error);
             }
         }
 
         carregarLinks();
+        window.addEventListener("online", carregarLinks);
+
+        return () => {
+            ativo = false;
+            window.removeEventListener("online", carregarLinks);
+        };
     }, []);
 
     return (
