@@ -10,6 +10,7 @@ import {
 } from "../../../lib/services/crud";
 import { db, type EspacoParqueDB, type SobreDB } from "../../../lib/dexie";
 import imgNotFound from "../../../assets/img/imgNotFound.webp";
+import bannerInicioPadrao from "../../../assets/img/inicio-bg.webp";
 import { motion } from "framer-motion";
 
 import "../../_styles/admin.css";
@@ -64,6 +65,7 @@ export default function EditarSobre() {
   const [bannerInicio, setBannerInicio] = useState<ImagemGaleriaDB | null>(null);
   const [novoBannerInicio, setNovoBannerInicio] = useState<Blob | null>(null);
   const [previewBannerInicio, setPreviewBannerInicio] = useState<string | null>(null);
+  const [textoBannerInicio, setTextoBannerInicio] = useState("");
   const [salvandoBannerInicio, setSalvandoBannerInicio] = useState(false);
   const [cropBannerSrc, setCropBannerSrc] = useState<string | null>(null);
   const [cropBannerAberto, setCropBannerAberto] = useState(false);
@@ -84,15 +86,25 @@ export default function EditarSobre() {
     iframePreviewRef.current?.contentWindow?.postMessage(
       {
         type: "homepage-banner-preview",
-        bannerUrl: modoPreviewBanner === "Depois" ? previewBannerInicio : null,
-        bannerText: modoPreviewBanner === "Depois" ? sobre?.descricao_banner_inicio || null : null,
+        bannerUrl:
+          modoPreviewBanner === "Depois"
+            ? previewBannerInicio
+            : bannerInicio
+              ? obterUrlImagem(bannerInicio.caminho_arquivo)
+              : null,
+        bannerText:
+          modoPreviewBanner === "Depois"
+            ? textoBannerInicio
+            : sobre?.descricao_banner_inicio || null,
       },
       window.location.origin
     );
   }, [
     modoPreviewBanner,
+    bannerInicio,
     previewBannerAberto,
     previewBannerInicio,
+    textoBannerInicio,
     sobre?.descricao_banner_inicio,
   ]);
 
@@ -129,8 +141,16 @@ export default function EditarSobre() {
     iframePreviewRef.current?.contentWindow?.postMessage(
       {
         type: "homepage-banner-preview",
-        bannerUrl: modoPreviewBanner === "Depois" ? previewBannerInicio : null,
-        bannerText: modoPreviewBanner === "Depois" ? sobre?.descricao_banner_inicio || null : null,
+        bannerUrl:
+          modoPreviewBanner === "Depois"
+            ? previewBannerInicio
+            : bannerInicio
+              ? obterUrlImagem(bannerInicio.caminho_arquivo)
+              : null,
+        bannerText:
+          modoPreviewBanner === "Depois"
+            ? textoBannerInicio
+            : sobre?.descricao_banner_inicio || null,
       },
       window.location.origin
     );
@@ -180,6 +200,7 @@ export default function EditarSobre() {
         const sobreLocal = await db.sobre.toArray();
         if (sobreLocal.length > 0) {
           setSobre(sobreLocal[0] as SobreDB);
+          setTextoBannerInicio(sobreLocal[0].descricao_banner_inicio || "");
           setCarregando(false);
         }
       }
@@ -195,6 +216,7 @@ export default function EditarSobre() {
 
         if (!error && data) {
           setSobre(data as SobreDB);
+          setTextoBannerInicio(data.descricao_banner_inicio || "");
           if (db.sobre) {
             await db.sobre.clear();
             await db.sobre.put(data as SobreDB);
@@ -404,70 +426,56 @@ export default function EditarSobre() {
     setModoPreviewBanner("Depois");
   }
 
-  async function salvarBannerInicio() {
-    if (!novoBannerInicio) {
-      alert("Selecione uma imagem para o banner.");
+  async function salvarBannerInicioPendente() {
+    if (!novoBannerInicio) return;
+
+    if (!navigator.onLine) {
+      const base64 = await converterArquivoParaBase64(novoBannerInicio);
+      const bannerOffline: ImagemGaleriaDB = {
+        id: Date.now(),
+        caminho_arquivo: base64,
+        legenda: "Banner da página inicial",
+      };
+
+      if (bannerInicio) await db.imagens.delete(bannerInicio.id);
+      await db.imagens.put({
+        ...bannerOffline,
+        legenda: bannerOffline.legenda ?? undefined,
+      });
+      setBannerInicio(bannerOffline);
+      setPreviewBannerInicio(base64);
+      setNovoBannerInicio(null);
       return;
     }
 
-    setSalvandoBannerInicio(true);
+    const caminho = `inicio/banner-${crypto.randomUUID()}.webp`;
 
-    try {
-      if (!navigator.onLine) {
-        const base64 = await converterArquivoParaBase64(novoBannerInicio);
-        const bannerOffline: ImagemGaleriaDB = {
-          id: Date.now(),
-          caminho_arquivo: base64,
-          legenda: "Banner da página inicial",
-        };
+    await uploadFile(novoBannerInicio, caminho);
+    const banner = await createRecord<ImagemGaleriaDB>("imagens", {
+      trilha_id: null,
+      ponto_interesse_id: null,
+      caminho_arquivo: caminho,
+      legenda: "Banner da página inicial",
+    });
 
-        if (bannerInicio) await db.imagens.delete(bannerInicio.id);
-        await db.imagens.put({
-          ...bannerOffline,
-          legenda: bannerOffline.legenda ?? undefined,
-        });
-        setBannerInicio(bannerOffline);
-        setPreviewBannerInicio(base64);
-        setNovoBannerInicio(null);
-        alert("Banner salvo localmente! Ele será sincronizado quando houver conexão.");
-        return;
-      }
+    if (!banner) throw new Error("Não foi possível cadastrar o banner.");
 
-      const caminho = `inicio/banner-${crypto.randomUUID()}.webp`;
-
-      await uploadFile(novoBannerInicio, caminho);
-      const banner = await createRecord<ImagemGaleriaDB>("imagens", {
-        trilha_id: null,
-        ponto_interesse_id: null,
-        caminho_arquivo: caminho,
-        legenda: "Banner da página inicial",
-      });
-
-      if (!banner) throw new Error("Não foi possível cadastrar o banner.");
-
-      if (bannerInicio && !bannerInicio.caminho_arquivo.startsWith("data:")) {
-        await deleteFiles([bannerInicio.caminho_arquivo]);
-        await deleteWhere("imagens", "id", bannerInicio.id);
-        await db.imagens.delete(bannerInicio.id);
-      } else if (bannerInicio) {
-        await db.imagens.delete(bannerInicio.id);
-      }
-
-      await db.imagens.put({
-        id: banner.id,
-        caminho_arquivo: banner.caminho_arquivo,
-        legenda: banner.legenda ?? undefined,
-      });
-      setBannerInicio(banner);
-      setPreviewBannerInicio(obterUrlImagem(banner.caminho_arquivo));
-      setNovoBannerInicio(null);
-      alert("Banner da página inicial atualizado com sucesso!");
-    } catch (error: any) {
-      console.error("Erro ao atualizar banner da página inicial:", error);
-      alert(`Não foi possível atualizar o banner.\n\n${error?.message || error}`);
-    } finally {
-      setSalvandoBannerInicio(false);
+    if (bannerInicio && !bannerInicio.caminho_arquivo.startsWith("data:")) {
+      await deleteFiles([bannerInicio.caminho_arquivo]);
+      await deleteWhere("imagens", "id", bannerInicio.id);
+      await db.imagens.delete(bannerInicio.id);
+    } else if (bannerInicio) {
+      await db.imagens.delete(bannerInicio.id);
     }
+
+    await db.imagens.put({
+      id: banner.id,
+      caminho_arquivo: banner.caminho_arquivo,
+      legenda: banner.legenda ?? undefined,
+    });
+    setBannerInicio(banner);
+    setPreviewBannerInicio(obterUrlImagem(banner.caminho_arquivo));
+    setNovoBannerInicio(null);
   }
 
   async function removerBannerInicio() {
@@ -873,14 +881,117 @@ export default function EditarSobre() {
     setSobre((prev) => (prev ? { ...prev, [campo]: valor } : prev));
   }
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmitBannerInicio(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!sobre) return;
-    if (!sobre.descricao_banner_inicio?.trim()) {
+    if (!textoBannerInicio.trim()) {
       alert("Informe o texto do banner da página inicial.");
       return;
     }
 
+    const imagemBannerPendente = Boolean(novoBannerInicio);
+    let textoSalvoLocalmente = false;
+    let imagemBannerSalva = !imagemBannerPendente;
+    setSalvandoBannerInicio(true);
+
+    const descricaoBannerAtualizada = textoBannerInicio.trim();
+    const updatedAt = new Date().toISOString();
+
+    try {
+      const sobreLocal = db.sobre ? await db.sobre.get(sobre.id) : undefined;
+      const dadosAtualizados: SobreDB = {
+        ...(sobreLocal || sobre),
+        descricao_banner_inicio: descricaoBannerAtualizada,
+        updated_at: updatedAt,
+      };
+
+      if (db.sobre) {
+        await db.sobre.put(dadosAtualizados);
+        textoSalvoLocalmente = true;
+      }
+      setSobre((prev) =>
+        prev
+          ? {
+              ...prev,
+              descricao_banner_inicio: descricaoBannerAtualizada,
+              updated_at: updatedAt,
+            }
+          : prev
+      );
+      setTextoBannerInicio(descricaoBannerAtualizada);
+
+      if (imagemBannerPendente) {
+        await salvarBannerInicioPendente();
+        imagemBannerSalva = true;
+      }
+
+      if (navigator.onLine) {
+        const { data, error } = await supabase
+          .from("sobre")
+          .update({
+            descricao_banner_inicio: descricaoBannerAtualizada,
+            updated_at: updatedAt,
+          })
+          .eq("id", sobre.id)
+          .select()
+          .single();
+
+        if (error) throw error;
+        if (data) {
+          const bannerAtualizado = data as SobreDB;
+          setSobre((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  descricao_banner_inicio: bannerAtualizado.descricao_banner_inicio,
+                  updated_at: bannerAtualizado.updated_at,
+                }
+              : bannerAtualizado
+          );
+          setTextoBannerInicio(bannerAtualizado.descricao_banner_inicio || "");
+          if (db.sobre) {
+            const sobreLocalAtual = await db.sobre.get(sobre.id);
+            if (sobreLocalAtual) {
+              await db.sobre.put({
+                ...sobreLocalAtual,
+                descricao_banner_inicio: bannerAtualizado.descricao_banner_inicio,
+                updated_at: bannerAtualizado.updated_at,
+              });
+            }
+          }
+        }
+        alert("Banner da página inicial atualizado com sucesso!");
+      } else {
+        alert(
+          imagemBannerPendente
+            ? "Texto e imagem do banner salvos localmente."
+            : "Texto do banner salvo localmente."
+        );
+      }
+    } catch (error: any) {
+      if (!textoSalvoLocalmente) {
+        console.error("Erro ao salvar o banner da página inicial:", error);
+        alert(`Não foi possível salvar o banner.\n\n${error?.message || error}`);
+      } else if (isNetworkError(error)) {
+        alert(
+          imagemBannerPendente && !imagemBannerSalva
+            ? "O texto foi salvo localmente, mas a imagem do banner não foi salva. Tente novamente."
+            : "As alterações do banner foram salvas localmente."
+        );
+      } else {
+        console.error("Erro ao atualizar o banner da página inicial:", error);
+        alert(
+          `O banner foi salvo localmente, mas não foi possível atualizá-lo no servidor.\n\n${error?.message || error}`
+        );
+      }
+    } finally {
+      setSalvandoBannerInicio(false);
+    }
+  }
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!sobre) return;
     setSalvando(true);
 
     const dadosAtualizados: SobreDB = {
@@ -901,7 +1012,6 @@ export default function EditarSobre() {
           .from("sobre")
           .update({
             descricao: sobre.descricao,
-            descricao_banner_inicio: sobre.descricao_banner_inicio.trim(),
             area: sobre.area,
             acessibilidade_titulo: sobre.acessibilidade_titulo,
             acessibilidade_descricao: sobre.acessibilidade_descricao,
@@ -926,11 +1036,11 @@ export default function EditarSobre() {
         }
         alert("Informações do parque atualizadas com sucesso!");
       } else {
-        alert("Informações salvas localmente! Serão sincronizadas quando você estiver online.");
+        alert("Informações salvas localmente.");
       }
     } catch (error: any) {
       if (isNetworkError(error)) {
-        alert("Sem conexão. As alterações foram salvas localmente (offline).");
+        alert("As alterações foram salvas localmente.");
       } else {
         console.error("Erro ao atualizar informações do parque:", error);
         alert(`Erro ao salvar as informações:\n\n${error?.message || error}`);
@@ -990,67 +1100,71 @@ export default function EditarSobre() {
         </div>
 
         <div className="vertical gap15">
-          <form className="vertical gap15" onSubmit={handleSubmit}>
-          <div className="card vertical gap15">
-            <h2>Banner da página inicial</h2>
-            <p>Imagem grande exibida no topo da página inicial.</p>
+          <form className="vertical gap15" onSubmit={handleSubmitBannerInicio}>
+            <div className="card vertical gap15">
+              <h2>Banner da página inicial</h2>
+              <p>Imagem grande exibida no topo da página inicial.</p>
 
-            <div className="vertical gap5">
-              <label htmlFor="descricaoBannerInicio">Texto do banner:</label>
-              <AutoResizeTextarea
-                id="descricaoBannerInicio"
-                value={sobre.descricao_banner_inicio || ""}
-                onChange={(e) => atualizarCampo("descricao_banner_inicio", e.target.value)}
-                disabled={salvando}
-                required
-              />
-            </div>
+              <div className="uploadPreview bannerInicioPreview">
+                <img
+                  src={previewBannerInicio || bannerInicioPadrao}
+                  alt="Imagem atual do banner da página inicial"
+                />
+              </div>
 
-            <button
-              type="button"
-              onClick={() => setPreviewBannerAberto(true)}
-              className="btn-light"
-            >
-              Pré-visualizar página inicial
-            </button>
+              <div className="vertical gap5">
+                <label htmlFor="descricaoBannerInicio">Texto do banner:</label>
+                <AutoResizeTextarea
+                  id="descricaoBannerInicio"
+                  value={textoBannerInicio}
+                  onChange={(event) => setTextoBannerInicio(event.target.value)}
+                  disabled={salvando || salvandoBannerInicio}
+                  required
+                />
+              </div>
 
-            <div className="vertical gap5">
-              <label htmlFor="bannerInicio">Selecionar imagem:</label>
-              <input
-                id="bannerInicio"
-                type="file"
-                accept="image/*"
-                onChange={selecionarBannerInicio}
-                disabled={salvandoBannerInicio}
-              />
-            </div>
-
-            <div className="horizontal gap10">
               <button
                 type="button"
-                onClick={salvarBannerInicio}
-                disabled={salvandoBannerInicio || !novoBannerInicio}
-                className="btnPrimary"
+                onClick={() => setPreviewBannerAberto(true)}
+                className="btn-light"
+                disabled={salvando || salvandoBannerInicio}
               >
-                {salvandoBannerInicio ? "Salvando..." : "Salvar banner"}
+                Pré-visualizar página inicial
               </button>
+
+              <div className="vertical gap5">
+                <label htmlFor="bannerInicio">Selecionar imagem:</label>
+                <input
+                  id="bannerInicio"
+                  type="file"
+                  accept="image/*"
+                  onChange={selecionarBannerInicio}
+                  disabled={salvando || salvandoBannerInicio}
+                />
+              </div>
+
               {bannerInicio && (
                 <button
                   type="button"
                   onClick={removerBannerInicio}
-                  disabled={salvandoBannerInicio}
+                  disabled={salvando || salvandoBannerInicio}
                   className="btnDanger"
                 >
-                  Remover
+                  {salvandoBannerInicio ? "Removendo..." : "Remover banner"}
                 </button>
               )}
+
+              <button
+                type="submit"
+                disabled={salvando || salvandoBannerInicio}
+                className="btnPrimary"
+              >
+                {salvandoBannerInicio ? "Salvando..." : "Salvar banner"}
+              </button>
             </div>
+          </form>
 
-            <button type="submit" disabled={salvando} className="btnPrimary">
-              {salvando ? "Salvando..." : "Salvar texto do banner"}
-            </button>
-          </div>
-
+          <form className="vertical gap15" onSubmit={handleSubmit}>
           <div className="card vertical gap30">
           {/* Informações Gerais */}
           <div className="vertical gap15">
@@ -1060,7 +1174,7 @@ export default function EditarSobre() {
               <AutoResizeTextarea
                 value={sobre.descricao}
                 onChange={(e) => atualizarCampo("descricao", e.target.value)}
-                disabled={salvando}
+                disabled={salvando || salvandoBannerInicio}
                 required
               />
             </div>
@@ -1070,7 +1184,7 @@ export default function EditarSobre() {
                 type="text"
                 value={sobre.area || ""}
                 onChange={(e) => atualizarCampo("area", e.target.value)}
-                disabled={salvando}
+                disabled={salvando || salvandoBannerInicio}
               />
             </div>
           </div>
@@ -1278,7 +1392,7 @@ export default function EditarSobre() {
                 type="text"
                 value={sobre.acessibilidade_titulo || ""}
                 onChange={(e) => atualizarCampo("acessibilidade_titulo", e.target.value)}
-                disabled={salvando}
+                disabled={salvando || salvandoBannerInicio}
               />
             </div>
             <div className="vertical gap5">
@@ -1286,7 +1400,7 @@ export default function EditarSobre() {
               <AutoResizeTextarea
                 value={sobre.acessibilidade_descricao || ""}
                 onChange={(e) => atualizarCampo("acessibilidade_descricao", e.target.value)}
-                disabled={salvando}
+                disabled={salvando || salvandoBannerInicio}
               />
             </div>
           </div>
@@ -1302,7 +1416,7 @@ export default function EditarSobre() {
                 type="text"
                 value={sobre.visitas_grupo_titulo || ""}
                 onChange={(e) => atualizarCampo("visitas_grupo_titulo", e.target.value)}
-                disabled={salvando}
+                disabled={salvando || salvandoBannerInicio}
               />
             </div>
             <div className="vertical gap5">
@@ -1310,7 +1424,7 @@ export default function EditarSobre() {
               <AutoResizeTextarea
                 value={sobre.visitas_grupo_descricao || ""}
                 onChange={(e) => atualizarCampo("visitas_grupo_descricao", e.target.value)}
-                disabled={salvando}
+                disabled={salvando || salvandoBannerInicio}
               />
             </div>
           </div>
@@ -1326,7 +1440,7 @@ export default function EditarSobre() {
                 type="text"
                 value={sobre.horario_titulo || ""}
                 onChange={(e) => atualizarCampo("horario_titulo", e.target.value)}
-                disabled={salvando}
+                disabled={salvando || salvandoBannerInicio}
               />
             </div>
             <div className="vertical gap5">
@@ -1334,7 +1448,7 @@ export default function EditarSobre() {
               <AutoResizeTextarea
                 value={sobre.horario_descricao || ""}
                 onChange={(e) => atualizarCampo("horario_descricao", e.target.value)}
-                disabled={salvando}
+                disabled={salvando || salvandoBannerInicio}
               />
             </div>
             <div className="vertical gap5">
@@ -1343,7 +1457,7 @@ export default function EditarSobre() {
                 type="text"
                 value={sobre.endereco_titulo || ""}
                 onChange={(e) => atualizarCampo("endereco_titulo", e.target.value)}
-                disabled={salvando}
+                disabled={salvando || salvandoBannerInicio}
               />
             </div>
             <div className="vertical gap5">
@@ -1351,7 +1465,7 @@ export default function EditarSobre() {
               <AutoResizeTextarea
                 value={sobre.endereco_descricao || ""}
                 onChange={(e) => atualizarCampo("endereco_descricao", e.target.value)}
-                disabled={salvando}
+                disabled={salvando || salvandoBannerInicio}
               />
             </div>
             <div className="vertical gap5">
@@ -1360,7 +1474,7 @@ export default function EditarSobre() {
                 type="email"
                 value={sobre.email_agendamento || ""}
                 onChange={(e) => atualizarCampo("email_agendamento", e.target.value)}
-                disabled={salvando}
+                disabled={salvando || salvandoBannerInicio}
               />
             </div>
             <div className="vertical gap5">
@@ -1369,12 +1483,16 @@ export default function EditarSobre() {
                 type="text"
                 value={sobre.link_mapa || ""}
                 onChange={(e) => atualizarCampo("link_mapa", e.target.value)}
-                disabled={salvando}
+                disabled={salvando || salvandoBannerInicio}
               />
             </div>
           </div>
 
-          <button type="submit" disabled={salvando} className="btnPrimary">
+          <button
+            type="submit"
+            disabled={salvando || salvandoBannerInicio}
+            className="btnPrimary"
+          >
             {salvando ? "Salvando..." : "Salvar Alterações"}
           </button>
           </div>

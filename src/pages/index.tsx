@@ -27,7 +27,9 @@ export default function Index(){
 	const isBannerPreview = new URLSearchParams(window.location.search).has("bannerPreview");
 	const sobreCache = useLiveQuery(() => db.sobre.orderBy("id").first(), []);
 	const descricaoBanner = isBannerPreview
-		? textoPreviewBanner ?? DESCRICAO_BANNER_PADRAO
+		? textoPreviewBanner !== null
+			? textoPreviewBanner.trim() || DESCRICAO_BANNER_PADRAO
+			: sobreCache?.descricao_banner_inicio?.trim() || DESCRICAO_BANNER_PADRAO
 		: sobreCache?.descricao_banner_inicio?.trim() || DESCRICAO_BANNER_PADRAO;
 
 	useEffect(() => {
