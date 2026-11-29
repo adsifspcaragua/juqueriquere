@@ -9,6 +9,8 @@ import {
   uploadFile,
 } from "../../../lib/services/crud";
 import { db, type EspacoParqueDB, type SobreDB } from "../../../lib/dexie";
+import imgNotFound from "../../../assets/img/imgNotFound.webp";
+import { motion } from "framer-motion";
 
 import "../../_styles/admin.css";
 import "../../../style.css";
@@ -35,6 +37,7 @@ export default function EditarSobre() {
   const [salvando, setSalvando] = useState(false);
 
   const [espacos, setEspacos] = useState<EspacoParqueDB[]>([]);
+  const [imagensEspacos, setImagensEspacos] = useState<Record<number, string>>({});
   const [imagensGaleria, setImagensGaleria] = useState<ImagemGaleriaDB[]>([]);
   const [novaImagemGaleria, setNovaImagemGaleria] = useState<File | null>(null);
   const [legendaGaleria, setLegendaGaleria] = useState("");
@@ -53,6 +56,10 @@ export default function EditarSobre() {
   const [imagemEdicao, setImagemEdicao] = useState<File | null>(null);
   const [salvandoEspaco, setSalvandoEspaco] = useState(false);
   const [removendoEspaco, setRemovendoEspaco] = useState<number | null>(null);
+  const [arrastandoEspacoId, setArrastandoEspacoId] = useState<number | null>(null);
+  const [salvandoOrdemEspacos, setSalvandoOrdemEspacos] = useState(false);
+  const imagemBlobUrlsRef = React.useRef(new Map<number, string>());
+  const modalEspacoAberto = adicionandoEspaco || editandoEspaco !== null;
 
   const [bannerInicio, setBannerInicio] = useState<ImagemGaleriaDB | null>(null);
   const [novoBannerInicio, setNovoBannerInicio] = useState<Blob | null>(null);
@@ -78,16 +85,52 @@ export default function EditarSobre() {
       {
         type: "homepage-banner-preview",
         bannerUrl: modoPreviewBanner === "Depois" ? previewBannerInicio : null,
+        bannerText: modoPreviewBanner === "Depois" ? sobre?.descricao_banner_inicio || null : null,
       },
       window.location.origin
     );
-  }, [modoPreviewBanner, previewBannerAberto, previewBannerInicio]);
+  }, [
+    modoPreviewBanner,
+    previewBannerAberto,
+    previewBannerInicio,
+    sobre?.descricao_banner_inicio,
+  ]);
+
+  useEffect(() => {
+    const blobUrls = imagemBlobUrlsRef.current;
+    return () => {
+      for (const url of blobUrls.values()) {
+        URL.revokeObjectURL(url);
+      }
+      blobUrls.clear();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!modalEspacoAberto) return;
+
+    const overflowAnterior = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const lidarComTecla = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || salvandoEspaco) return;
+      setAdicionandoEspaco(false);
+      setEditandoEspaco(null);
+      setImagemEdicao(null);
+    };
+
+    window.addEventListener("keydown", lidarComTecla);
+    return () => {
+      document.body.style.overflow = overflowAnterior;
+      window.removeEventListener("keydown", lidarComTecla);
+    };
+  }, [modalEspacoAberto, salvandoEspaco]);
 
   function enviarBannerParaPreview() {
     iframePreviewRef.current?.contentWindow?.postMessage(
       {
         type: "homepage-banner-preview",
         bannerUrl: modoPreviewBanner === "Depois" ? previewBannerInicio : null,
+        bannerText: modoPreviewBanner === "Depois" ? sobre?.descricao_banner_inicio || null : null,
       },
       window.location.origin
     );
@@ -171,7 +214,9 @@ export default function EditarSobre() {
       if (db.espacos_parque) {
         const espacosLocais = await db.espacos_parque.toArray();
         if (espacosLocais.length > 0) {
-          setEspacos(espacosLocais.sort((a, b) => a.ordem - b.ordem));
+          const ordenados = espacosLocais.sort((a, b) => a.ordem - b.ordem);
+          setEspacos(ordenados);
+          await carregarImagensEspacos(ordenados, false);
         }
       }
 
@@ -182,17 +227,83 @@ export default function EditarSobre() {
           .select("*")
           .order("ordem", { ascending: true });
 
-        if (!error && data) {
-          setEspacos(data || []);
+        if (error) throw error;
+        if (data) {
+          setEspacos(data);
+          await carregarImagensEspacos(data);
           if (db.espacos_parque) {
             await db.espacos_parque.clear();
-            await db.espacos_parque.bulkPut(data || []);
+            await db.espacos_parque.bulkPut(data);
           }
         }
       }
     } catch (error: any) {
       console.error("Erro ao carregar espaços do parque:", error);
     }
+  }
+
+  async function carregarImagensEspacos(
+    espacosData: EspacoParqueDB[],
+    carregarRemotas = true
+  ) {
+    const imagemIds = Array.from(
+      new Set(
+        espacosData
+          .map((espaco) => espaco.imagem_id)
+          .filter((id): id is number => id !== null && id !== undefined)
+      )
+    );
+    const imagensLocais = imagemIds.length > 0
+      ? await db.imagens.bulkGet(imagemIds)
+      : [];
+    const urlsPorImagem = new Map<number, string>();
+
+    for (const imagem of imagensLocais) {
+      if (!imagem) continue;
+
+      if (imagem.arquivo instanceof Blob && imagem.arquivo.size > 0) {
+        let url = imagemBlobUrlsRef.current.get(imagem.id);
+        if (!url) {
+          url = URL.createObjectURL(imagem.arquivo);
+          imagemBlobUrlsRef.current.set(imagem.id, url);
+        }
+        urlsPorImagem.set(imagem.id, url);
+      } else if (imagem.url_local) {
+        urlsPorImagem.set(imagem.id, imagem.url_local);
+      } else if (imagem.caminho_arquivo) {
+        urlsPorImagem.set(imagem.id, obterUrlImagem(imagem.caminho_arquivo));
+      }
+    }
+
+    if (carregarRemotas && navigator.onLine && imagemIds.length > 0) {
+      const { data, error } = await supabase
+        .from("imagens")
+        .select("id, caminho_arquivo")
+        .in("id", imagemIds);
+
+      if (error) throw error;
+
+      for (const imagem of data || []) {
+        if (!urlsPorImagem.has(imagem.id)) {
+          urlsPorImagem.set(imagem.id, obterUrlImagem(imagem.caminho_arquivo));
+        }
+      }
+    }
+
+    const urlsPorEspaco: Record<number, string> = {};
+    for (const espaco of espacosData) {
+      const url = espaco.caminho_imagem_local ||
+        (espaco.imagem_id ? urlsPorImagem.get(espaco.imagem_id) : undefined);
+      if (url) urlsPorEspaco[espaco.id] = url;
+    }
+
+    setImagensEspacos((anteriores) => {
+      const atualizadas = { ...anteriores };
+      for (const espaco of espacosData) {
+        delete atualizadas[espaco.id];
+      }
+      return { ...atualizadas, ...urlsPorEspaco };
+    });
   }
 
   async function carregarImagensGaleria() {
@@ -522,6 +633,7 @@ export default function EditarSobre() {
     try {
       let novaImagemId = editandoEspaco.imagem_id;
       let caminhoLocal: string | undefined = editandoEspaco.caminho_imagem_local;
+      let novaImagemUrl: string | undefined;
 
       if (imagemEdicao) {
         if (navigator.onLine) {
@@ -530,6 +642,8 @@ export default function EditarSobre() {
           await enviarImagem(novoCaminhoArquivo, imagemEdicao);
           const novaImagem = await cadastrarImagem(novoCaminhoArquivo, editandoEspaco.titulo);
           novaImagemId = novaImagem.id;
+          novaImagemUrl = obterUrlImagem(novaImagem.caminho_arquivo);
+          caminhoLocal = undefined;
         } else {
           caminhoLocal = await converterArquivoParaBase64(imagemEdicao);
         }
@@ -547,15 +661,22 @@ export default function EditarSobre() {
       // Atualiza localmente
       if (db.espacos_parque) await db.espacos_parque.put(dadosAtualizados);
       setEspacos((prev) => prev.map((e) => (e.id === dadosAtualizados.id ? dadosAtualizados : e)));
+      if (caminhoLocal || novaImagemUrl) {
+        setImagensEspacos((prev) => ({
+          ...prev,
+          [dadosAtualizados.id]: caminhoLocal || novaImagemUrl || "",
+        }));
+      }
 
       // Atualiza Supabase se online
       if (navigator.onLine) {
-        await supabase.from("espacos_parque").update({
+        const { error } = await supabase.from("espacos_parque").update({
           titulo: dadosAtualizados.titulo,
           descricao: dadosAtualizados.descricao,
           imagem_id: dadosAtualizados.imagem_id,
           updated_at: dadosAtualizados.updated_at,
         }).eq("id", editandoEspaco.id);
+        if (error) throw error;
       }
 
       setEditandoEspaco(null);
@@ -592,6 +713,78 @@ export default function EditarSobre() {
     } finally {
       setRemovendoEspaco(null);
     }
+  }
+
+  async function reordenarEspacos(idArrastado: number, idDestino: number) {
+    if (idArrastado === idDestino || salvandoOrdemEspacos) return;
+    if (!navigator.onLine) {
+      alert("Conecte-se à internet para salvar a nova ordem dos espaços.");
+      return;
+    }
+
+    const atualizados = [...espacos];
+    const indiceOrigem = atualizados.findIndex((espaco) => espaco.id === idArrastado);
+    const indiceDestino = atualizados.findIndex((espaco) => espaco.id === idDestino);
+    if (indiceOrigem < 0 || indiceDestino < 0) return;
+
+    const [movido] = atualizados.splice(indiceOrigem, 1);
+    atualizados.splice(indiceDestino, 0, movido);
+    const espacosOrdenados = atualizados.map((espaco, indice) => ({
+      ...espaco,
+      ordem: indice + 1,
+    }));
+
+    setSalvandoOrdemEspacos(true);
+    setEspacos(espacosOrdenados);
+    try {
+      const resultados = await Promise.all(
+        espacosOrdenados.map(({ id, ordem }) =>
+          supabase.from("espacos_parque").update({ ordem }).eq("id", id)
+        )
+      );
+      const erro = resultados.find((resultado) => resultado.error)?.error;
+      if (erro) throw erro;
+
+      if (db.espacos_parque) await db.espacos_parque.bulkPut(espacosOrdenados);
+    } catch (error: unknown) {
+      console.error("Erro ao reordenar espaços do parque:", error);
+      await carregarEspacos();
+      const mensagem = error instanceof Error ? error.message : String(error);
+      alert(`Não foi possível salvar a nova ordem dos espaços.\n\n${mensagem}`);
+    } finally {
+      setSalvandoOrdemEspacos(false);
+    }
+  }
+
+  function iniciarArrasteEspaco(event: React.DragEvent<HTMLButtonElement>, id: number) {
+    if (salvandoOrdemEspacos) {
+      event.preventDefault();
+      return;
+    }
+    event.dataTransfer.setData("text/plain", String(id));
+    event.dataTransfer.effectAllowed = "move";
+    const card = event.currentTarget.closest<HTMLElement>(".espacoAdminCard");
+    if (card) {
+      const bounds = card.getBoundingClientRect();
+      event.dataTransfer.setDragImage(card, bounds.width / 2, bounds.height / 2);
+    }
+    setArrastandoEspacoId(id);
+  }
+
+  function finalizarArrasteEspaco(event: React.DragEvent<HTMLElement>, idDestino: number) {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    const idArrastado = Number(event.dataTransfer.getData("text/plain"));
+    setArrastandoEspacoId(null);
+    if (Number.isFinite(idArrastado)) {
+      void reordenarEspacos(idArrastado, idDestino);
+    }
+  }
+
+  function moverEspacoPorTeclado(id: number, deslocamento: number) {
+    const indice = espacos.findIndex((espaco) => espaco.id === id);
+    const espacoAlvo = espacos[indice + deslocamento];
+    if (espacoAlvo) void reordenarEspacos(id, espacoAlvo.id);
   }
 
   function atualizarNovoEspaco(campo: "titulo" | "descricao", valor: string) {
@@ -640,6 +833,10 @@ export default function EditarSobre() {
 
         if (db.espacos_parque) await db.espacos_parque.put(espacoData);
         setEspacos((prev) => [...prev, espacoData].sort((a, b) => a.ordem - b.ordem));
+        setImagensEspacos((prev) => ({
+          ...prev,
+          [espacoData.id]: obterUrlImagem(imagemData.caminho_arquivo),
+        }));
       } else {
         caminhoLocal = await converterArquivoParaBase64(novoEspaco.imagem);
         const espacoOffline: EspacoParqueDB = {
@@ -653,6 +850,10 @@ export default function EditarSobre() {
 
         if (db.espacos_parque) await db.espacos_parque.put(espacoOffline);
         setEspacos((prev) => [...prev, espacoOffline].sort((a, b) => a.ordem - b.ordem));
+        setImagensEspacos((prev) => ({
+          ...prev,
+          [espacoOffline.id]: espacoOffline.caminho_imagem_local || imgNotFound,
+        }));
         alert("Espaço salvo localmente! Será sincronizado quando houver conexão.");
       }
 
@@ -675,6 +876,10 @@ export default function EditarSobre() {
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!sobre) return;
+    if (!sobre.descricao_banner_inicio?.trim()) {
+      alert("Informe o texto do banner da página inicial.");
+      return;
+    }
 
     setSalvando(true);
 
@@ -696,6 +901,7 @@ export default function EditarSobre() {
           .from("sobre")
           .update({
             descricao: sobre.descricao,
+            descricao_banner_inicio: sobre.descricao_banner_inicio.trim(),
             area: sobre.area,
             acessibilidade_titulo: sobre.acessibilidade_titulo,
             acessibilidade_descricao: sobre.acessibilidade_descricao,
@@ -784,9 +990,21 @@ export default function EditarSobre() {
         </div>
 
         <div className="vertical gap15">
+          <form className="vertical gap15" onSubmit={handleSubmit}>
           <div className="card vertical gap15">
             <h2>Banner da página inicial</h2>
             <p>Imagem grande exibida no topo da página inicial.</p>
+
+            <div className="vertical gap5">
+              <label htmlFor="descricaoBannerInicio">Texto do banner:</label>
+              <AutoResizeTextarea
+                id="descricaoBannerInicio"
+                value={sobre.descricao_banner_inicio || ""}
+                onChange={(e) => atualizarCampo("descricao_banner_inicio", e.target.value)}
+                disabled={salvando}
+                required
+              />
+            </div>
 
             <button
               type="button"
@@ -827,9 +1045,13 @@ export default function EditarSobre() {
                 </button>
               )}
             </div>
+
+            <button type="submit" disabled={salvando} className="btnPrimary">
+              {salvando ? "Salvando..." : "Salvar texto do banner"}
+            </button>
           </div>
 
-          <form className="card vertical gap30" onSubmit={handleSubmit}>
+          <div className="card vertical gap30">
           {/* Informações Gerais */}
           <div className="vertical gap15">
             <h2>Informações gerais</h2>
@@ -942,27 +1164,103 @@ export default function EditarSobre() {
 
             {espacos.length > 0 ? (
               <div className="vertical gap10">
-                {espacos.map((espaco) => (
-                  <div key={espaco.id} className="card horizontal spaceBetween alignCenter gap15">
-                    <div className="vertical gap5">
-                      <strong>{espaco.titulo}</strong>
-                      <p>{espaco.descricao}</p>
-                    </div>
-                    <div className="horizontal gap10">
-                      <button type="button" onClick={() => abrirEdicaoEspaco(espaco)}>
-                        Editar
-                      </button>
+                <p>Arraste os cartões para alterar a ordem. Se preferir, use as setas.</p>
+                <div
+                  className="espacosAdminCarousel"
+                  aria-label="Espaços do parque; arraste para reordenar"
+                >
+                  {espacos.map((espaco, indice) => (
+                    <motion.article
+                      key={espaco.id}
+                      layout="position"
+                      animate={
+                        arrastandoEspacoId === espaco.id
+                          ? { scale: 1.04, rotate: 1.5, y: -8, opacity: 0.92 }
+                          : { scale: 1, rotate: 0, y: 0, opacity: 1 }
+                      }
+                      whileHover={
+                        arrastandoEspacoId === espaco.id
+                          ? undefined
+                          : { scale: 1.015, y: -3 }
+                      }
+                      transition={{ type: "spring", stiffness: 360, damping: 28 }}
+                      className={`espacoCard espacoAdminCard${arrastandoEspacoId === espaco.id ? " isDragging" : ""}`}
+                      style={{
+                        backgroundImage: `url("${imagensEspacos[espaco.id] || imgNotFound}")`,
+                      }}
+                      onDragOver={(event) => {
+                        event.preventDefault();
+                        event.dataTransfer.dropEffect = "move";
+                      }}
+                      onDrop={(event) => finalizarArrasteEspaco(event, espaco.id)}
+                    >
                       <button
                         type="button"
-                        onClick={() => removerEspaco(espaco)}
-                        disabled={removendoEspaco === espaco.id}
-                        className="btnDanger"
+                        className="espacoAdminDragHandle"
+                        draggable={!salvandoOrdemEspacos}
+                        onDragStart={(event) => iniciarArrasteEspaco(event, espaco.id)}
+                        onDragEnd={() => setArrastandoEspacoId(null)}
+                        onKeyDown={(event) => {
+                          if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+                            event.preventDefault();
+                            moverEspacoPorTeclado(
+                              espaco.id,
+                              event.key === "ArrowLeft" ? -1 : 1
+                            );
+                          }
+                        }}
+                        disabled={salvandoOrdemEspacos}
+                        aria-label={`Arrastar ${espaco.titulo} para reordenar. Use as setas esquerda e direita para mover.`}
+                        title="Arraste para reordenar; as setas do teclado também movem o cartão"
                       >
-                        Excluir
+                        ⠿ Arrastar
                       </button>
-                    </div>
-                  </div>
-                ))}
+                      <div className="fade vertical gap10 espacoAdminFade">
+                        <h3>{espaco.titulo}</h3>
+                        <p>{espaco.descricao}</p>
+                        <div className="espacoAdminCardActions">
+                          <div className="espacoAdminMoveButtons">
+                            <button
+                              type="button"
+                              onClick={() => moverEspacoPorTeclado(espaco.id, -1)}
+                              disabled={indice === 0 || salvandoOrdemEspacos}
+                              aria-label={`Mover ${espaco.titulo} para a esquerda`}
+                            >
+                              ←
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => moverEspacoPorTeclado(espaco.id, 1)}
+                              disabled={indice === espacos.length - 1 || salvandoOrdemEspacos}
+                              aria-label={`Mover ${espaco.titulo} para a direita`}
+                            >
+                              →
+                            </button>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => abrirEdicaoEspaco(espaco)}
+                            disabled={salvandoEspaco || salvandoOrdemEspacos}
+                          >
+                            Editar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removerEspaco(espaco)}
+                            disabled={
+                              removendoEspaco === espaco.id ||
+                              salvandoEspaco ||
+                              salvandoOrdemEspacos
+                            }
+                            className="btnDanger"
+                          >
+                            {removendoEspaco === espaco.id ? "Removendo..." : "Excluir"}
+                          </button>
+                        </div>
+                      </div>
+                    </motion.article>
+                  ))}
+                </div>
               </div>
             ) : (
               <p>Nenhum espaço cadastrado ainda.</p>
@@ -1079,6 +1377,7 @@ export default function EditarSobre() {
           <button type="submit" disabled={salvando} className="btnPrimary">
             {salvando ? "Salvando..." : "Salvar Alterações"}
           </button>
+          </div>
           </form>
         </div>
       </section>
@@ -1086,13 +1385,27 @@ export default function EditarSobre() {
       {/* MODAL ADICIONAR ESPAÇO */}
       {adicionandoEspaco &&
         createPortal(
-          <div className="modalOverlay">
-            <div className="modalCard vertical gap15">
-              <h3>Adicionar Novo Espaço</h3>
+          <div
+            className="modalOverlay"
+            role="presentation"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget && !salvandoEspaco) {
+                setAdicionandoEspaco(false);
+              }
+            }}
+          >
+            <div
+              className="modalCard vertical gap15"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="adicionarEspacoTitulo"
+            >
+              <h3 id="adicionarEspacoTitulo">Adicionar Novo Espaço</h3>
               <div className="vertical gap5">
                 <label>Título:</label>
                 <input
                   type="text"
+                  autoFocus
                   value={novoEspaco.titulo}
                   onChange={(e) => atualizarNovoEspaco("titulo", e.target.value)}
                   disabled={salvandoEspaco}
@@ -1139,13 +1452,36 @@ export default function EditarSobre() {
       {/* MODAL EDITAR ESPAÇO */}
       {editandoEspaco &&
         createPortal(
-          <div className="modalOverlay">
-            <div className="modalCard vertical gap15">
-              <h3>Editar Espaço</h3>
+          <div
+            className="modalOverlay"
+            role="presentation"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget && !salvandoEspaco) {
+                setEditandoEspaco(null);
+                setImagemEdicao(null);
+              }
+            }}
+          >
+            <div
+              className="modalCard vertical gap15"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="editarEspacoTitulo"
+            >
+              <h3 id="editarEspacoTitulo">Editar Espaço</h3>
+                <div
+                  className="espacoAdminModalPreview"
+                  role="img"
+                  aria-label={`Imagem atual de ${editandoEspaco.titulo}`}
+                  style={{
+                    backgroundImage: `url("${imagensEspacos[editandoEspaco.id] || imgNotFound}")`,
+                  }}
+                />
               <div className="vertical gap5">
                 <label>Título:</label>
                 <input
                   type="text"
+                  autoFocus
                   value={editandoEspaco.titulo}
                   onChange={(e) =>
                     setEditandoEspaco({ ...editandoEspaco, titulo: e.target.value })

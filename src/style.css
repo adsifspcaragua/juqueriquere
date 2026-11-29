@@ -737,8 +737,15 @@ ul{
         gap: 30px;
     }
     .desktopWrap1-2{
-        grid-template-columns: 1fr 2fr;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
         gap: 30px !important;
+    }
+    .desktopWrap1-2 > *{
+        min-width: 0;
+    }
+    .desktopWrap1-2 form{
+        width: 100%;
+        min-width: 0;
     }
 
     .HtoV{

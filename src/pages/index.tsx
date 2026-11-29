@@ -1,6 +1,7 @@
 // PÁGINA INICIAL
 
 import { useEffect, useState } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
 import { usePageTitle } from "../lib/hooks/usePageTitle.ts";
 import { getLike, getPublicUrl } from "../lib/services/crud";
 import { db } from "../lib/dexie";
@@ -13,21 +14,37 @@ import Logo from '../assets/logo.webp';
 import { InstallPrompt } from "../utils/InstallPrompt.tsx";
 import { IosInstallPrompt } from "../utils/IosInstallPrompt.tsx";
 
+const DESCRICAO_BANNER_PADRAO =
+	"Localizado às margens do Rio Juqueriquerê, o Parque Natural Municipal do Juqueriquerê é a primeira unidade de conservação de proteção integral municipal, cujos objetivos básicos são a preservação dos ecossistemas e biodiversidade e a realização de pesquisa científica.";
+
 export default function Index(){
 
     usePageTitle("Início");
 	
 	const [openScanner, setOpenScanner] = useState(false);
 	const [bannerUrl, setBannerUrl] = useState<string | null>(null);
+	const [textoPreviewBanner, setTextoPreviewBanner] = useState<string | null>(null);
+	const isBannerPreview = new URLSearchParams(window.location.search).has("bannerPreview");
+	const sobreCache = useLiveQuery(() => db.sobre.orderBy("id").first(), []);
+	const descricaoBanner = isBannerPreview
+		? textoPreviewBanner ?? DESCRICAO_BANNER_PADRAO
+		: sobreCache?.descricao_banner_inicio?.trim() || DESCRICAO_BANNER_PADRAO;
 
 	useEffect(() => {
-		const isBannerPreview = new URLSearchParams(window.location.search).has("bannerPreview");
 		const handleBannerPreview = (event: MessageEvent) => {
 			if (event.origin !== window.location.origin) return;
 			if (event.data?.type !== "homepage-banner-preview") return;
 			if (event.data.bannerUrl !== null && typeof event.data.bannerUrl !== "string") return;
+			if (
+				event.data.bannerText !== undefined &&
+				event.data.bannerText !== null &&
+				typeof event.data.bannerText !== "string"
+			) return;
 
 			setBannerUrl(event.data.bannerUrl);
+			if (event.data.bannerText === null || typeof event.data.bannerText === "string") {
+				setTextoPreviewBanner(event.data.bannerText);
+			}
 		};
 
 		if (isBannerPreview) {
@@ -90,7 +107,7 @@ export default function Index(){
 		return () => {
 			ativo = false;
 		};
-	}, []);
+	}, [isBannerPreview]);
 
 	useEffect(() => {
 		if (openScanner) {
@@ -119,9 +136,7 @@ export default function Index(){
 					<div className="conteudo vertical">
 						<div className="paddingHeader"></div>
 						<img src={Logo} alt="Logo Parque" />
-						<p>
-							Localizado às margens do Rio Juqueriquerê, o Parque Natural Municipal do Juqueriquerê é a primeira unidade de conservação de proteção integral municipal, cujos objetivos básicos são a preservação dos ecossistemas e biodiversidade e a realização de pesquisa científica.
-						</p>
+						<p>{descricaoBanner}</p>
 						<SimpleButton raio="10" path="/sobre/">
 							Mais informações
 						</SimpleButton>
