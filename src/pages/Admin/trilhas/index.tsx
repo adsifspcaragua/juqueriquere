@@ -1,12 +1,10 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { db } from "../../../lib/dexie";
-import { deleteById } from "../../../lib/services/crud";
-import { supabase } from "../../../lib/services/crud";
-import { deletarImagens } from "../../../lib/services/images";
 import SimpleButton from "../../../components/ui/buttons/SimpleButton";
 import Select from "../../../components/ui/form/Select";
 import QrCodeModal from "../../../components/ui/QrCodeModal";
+import CardTrilha from "../../../components/ui/CardTrilha";
 import ProtectedRoute from "../../../components/Protected";
 import type Trilha from "../../Trilhas/TrilhaInfo";
 
@@ -28,9 +26,6 @@ export default function AdminTrilhas() {
     const [orderKey, setOrderKey] = useState<OrderKey>("ID Crescente");
     const [search, setSearch] = useState("");
 
-    const [modalDelete, setModalDelete] = useState(false);
-    const [trilhaSelecionada, setTrilhaSelecionada] = useState<Trilha | null>(null);
-
     const [qrModalOpen, setQrModalOpen] = useState(false);
     const [itemParaQrCode, setItemParaQrCode] = useState<Trilha | null>(null);
 
@@ -41,70 +36,6 @@ export default function AdminTrilhas() {
         }
         loadData();
     }, []);
-
-
-async function excluirTrilha() {
-    if (!trilhaSelecionada) return;
-
-    try {
-        // Busca no Supabase todas as imagens associadas a esta trilha
-        const { data: imagensSupabase, error: errFetch } = await supabase
-            .from("imagens")
-            .select("id, caminho_arquivo")
-            .eq("trilha_id", trilhaSelecionada.id);
-
-        if (errFetch) throw errFetch;
-
-        const imagensParaDeletar = imagensSupabase || [];
-        const caminhosStorage = imagensParaDeletar
-            .map((img) => img.caminho_arquivo)
-            .filter((caminho): caminho is string => Boolean(caminho));
-
-        // Apaga os arquivos do Storage do Supabase em lote
-        if (caminhosStorage.length > 0) {
-            await deletarImagens(caminhosStorage);
-        }
-
-        // Remove as linhas da tabela 'imagens' no Supabase e no Dexie
-        if (imagensParaDeletar.length > 0) {
-            const idsImagens = imagensParaDeletar.map((img) => img.id);
-
-            for (const id of idsImagens) {
-                await deleteById("imagens", id);
-            }
-
-            await db.imagens.bulkDelete(idsImagens);
-        }
-
-        // Remove a trilha do Supabase via deleteById
-        const ok = await deleteById("trilhas", trilhaSelecionada.id);
-        if (!ok) {
-            throw new Error("Falha ao deletar a trilha no banco de dados.");
-        }
-
-        // Remove a trilha do cache local (Dexie)
-        await db.trilhas.delete(trilhaSelecionada.id);
-
-        // Atualiza a interface
-        setTrilhas((prev) => prev.filter((t) => t.id !== trilhaSelecionada.id));
-        setModalDelete(false);
-        setTrilhaSelecionada(null);
-
-    } catch (err) {
-        console.error("Erro ao excluir trilha e suas imagens:", err);
-        alert("Erro ao excluir trilha. Verifique se as permissões de DELETE estão ativas no Storage do Supabase.");
-    }
-}
-
-    const abrirExcluir = (trilha: Trilha) => {
-        setTrilhaSelecionada(trilha);
-        setModalDelete(true);
-    };
-
-    const cancelar = () => {
-        setModalDelete(false);
-        setTrilhaSelecionada(null);
-    };
 
     const trilhasFiltradas = trilhas
         .filter((trilha) =>
@@ -176,29 +107,6 @@ async function excluirTrilha() {
                     document.body
                 )}
 
-                {/* MODAL DE EXCLUSÃO */}
-                {modalDelete &&
-                    createPortal(
-                        <div className="modal vertical center">
-                            <div className="modal-content card vertical gap15">
-                                <h2>
-                                    Deseja excluir <br />
-                                    {trilhaSelecionada?.nome}?
-                                </h2>
-                                <p>Esta ação não pode ser revertida e apagará todas as imagens associadas.</p>
-                                <div className="horizontal btnFull gap15">
-                                    <SimpleButton tema="dark" icon="X" raio="10" onClick={cancelar}>
-                                        Manter
-                                    </SimpleButton>
-                                    <SimpleButton tema="red" icon="Trash" raio="10" onClick={excluirTrilha}>
-                                        Excluir
-                                    </SimpleButton>
-                                </div>
-                            </div>
-                        </div>,
-                        document.body
-                    )}
-
                 <QrCodeModal
                     isOpen={qrModalOpen}
                     onClose={() => {
@@ -217,42 +125,15 @@ async function excluirTrilha() {
 
                     <div className="listaGrid desktopWrap gap15">
                         {trilhasFiltradas.map((trilha) => (
-                            <div className="card horizontal gap5 justify" key={trilha.id}>
-                                <div className="cardTrilhaCompacto vertical gap5">
-                                    <h3>{trilha.nome}</h3>
-                                    <p>{trilha.dificuldade}</p>
-                                    <p>{trilha.extensao}</p>
-                                </div>
-
-                                <div className="btnFull actions vertical gap5">
-                                    <SimpleButton
-                                        icon="QR"
-                                        tema="dark"
-                                        raio="10"
-                                        onClick={() => {
-                                            setItemParaQrCode(trilha);
-                                            setQrModalOpen(true);
-                                        }}
-                                    >
-                                    </SimpleButton>
-
-                                    <SimpleButton
-                                        icon="Edit"
-                                        tema="dark"
-                                        raio="10"
-                                        path={`/admin/trilhas/editar/${trilha.id}`}
-                                    >
-                                    </SimpleButton>
-
-                                    <SimpleButton
-                                        icon="Trash"
-                                        tema="red"
-                                        raio="10"
-                                        onClick={() => abrirExcluir(trilha)}
-                                    >
-                                    </SimpleButton>
-                                </div>
-                            </div>
+                            <CardTrilha
+                                key={trilha.id}
+                                trilha={trilha}
+                                adminPath={`/admin/trilhas/editar/${trilha.id}`}
+                                onQrClick={() => {
+                                    setItemParaQrCode(trilha);
+                                    setQrModalOpen(true);
+                                }}
+                            />
                         ))}
                     </div>
                 </div>

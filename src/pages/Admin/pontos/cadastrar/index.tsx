@@ -6,6 +6,7 @@ import { uploadImagem } from "../../../../lib/services/images.ts";
 import { convertToWebP } from "../../../../utils/imageConverter.ts";
 
 import SimpleButton from "../../../../components/ui/buttons/SimpleButton.tsx";
+import { icons } from "../../../../components/ui/icons";
 import DraggableCarousel from "../../../../components/ui/DraggableCarousel.tsx";
 import AutoResizeTextarea from "../../../../utils/AutoResizeTextarea.tsx";
 import Map from "../../../../components/ui/Map/Map.tsx";
@@ -20,6 +21,7 @@ interface Trilha {
 
 export default function CadastrarPontoInteresse() {
     const formRef = useRef<HTMLFormElement>(null);
+    const imagensInputRef = useRef<HTMLInputElement>(null);
 
     const [trilhas, setTrilhas] = useState<Trilha[]>([]);
     const [trilhaSelecionada, setTrilhaSelecionada] = useState<number | null>(null);
@@ -302,20 +304,36 @@ export default function CadastrarPontoInteresse() {
                     </div>
 
                     <div className="vertical gap15">
-                        <div className="vertical gap5" id="file">
-                            <label>Imagens do Ponto de Interesse:</label>
+                        <div className="imageUploadHeader">
+                            <div className="imageUploadSummary">
+                                <span>Imagens do ponto</span>
+                                <p>
+                                    {imagensSelecionadas.length} {imagensSelecionadas.length === 1 ? "imagem selecionada" : "imagens selecionadas"}
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                className="imageUploadAddButton"
+                                onClick={() => imagensInputRef.current?.click()}
+                                disabled={carregando}
+                                aria-label="Adicionar imagens ao ponto"
+                            >
+                                <img src={icons.dark.PlusDark} alt="" />
+                                Adicionar
+                            </button>
                             <input
+                                ref={imagensInputRef}
                                 type="file"
                                 accept="image/*"
                                 multiple
                                 onChange={handleFileChange}
                                 disabled={carregando}
+                                hidden
                             />
                         </div>
 
                         {imagensSelecionadas.length > 0 && (
                             <div className="vertical gap5">
-                                <p><strong>{imagensSelecionadas.length} imagem(ns) selecionada(s):</strong></p>
                                 <DraggableCarousel
                                     items={imagensSelecionadas.map((file, idx) => (
                                         <div key={idx} className="uploadPreview vertical gap5 carrosselCard">

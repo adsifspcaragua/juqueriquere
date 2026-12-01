@@ -29,8 +29,10 @@ import logout from '../../assets/icons/Logout.png';
 import Select from '../../assets/icons/Select.png';
 import download from '../../assets/icons/Download.png';
 import downloadLight from '../../assets/icons/DownloadLight.png';
+import User from '../../assets/icons/User.webp';
+import share from '../../assets/icons/share.webp';
 
-export const icons = {
+export const icons: Record<string, Record<string, string>> = {
         "default": {
             "seta"          : seta,
             "setaBack"      : setaBackDark,
@@ -67,6 +69,8 @@ export const icons = {
             "Edit"          : Edit,
             "Save"          : SaveDark,
             "Trash"          : Trash,
+            "User"           : User,
+            "share"          : share,
             "download"      : downloadLight,
 
 
@@ -111,6 +115,8 @@ export const icons = {
             "Edit"          : Edit,
             "Left"          : Left,
             "Right"         : Right,
+            "User"          : User,
+            "share"         : share,
             "download"      : download,
 
         },
@@ -133,4 +139,4 @@ export const icons = {
             "Right"         : Right,
             "select"        : Select,
         },
-} as any;
+};

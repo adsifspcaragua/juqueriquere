@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePageTitle } from "../lib/hooks/usePageTitle";
 import { supabase } from "../lib/services/crud";
 import { db, type EspacoParqueDB, type SobreDB as Sobre } from "../lib/dexie";
@@ -626,7 +626,7 @@ export default function Sobre() {
       <div className="paddingHeader"></div>
 
       <section
-        className="vertical conteudo"
+        className="vertical conteudo sobrePage"
         id="sobre"
       >
         <div
@@ -640,66 +640,89 @@ export default function Sobre() {
           />
         </div>
 
-        {/* SOBRE O PARQUE */}
-          <div className="desktopWrap1-2 gap30">
-            <div className="vertical gap15">
-              <h1>Sobre o parque</h1>
-              <p>
-                {sobre?.descricao}
-                <br />
-                <br />
-                {sobre?.area}
-              </p>
-            </div>
+        <div className="sobreIntroGrid">
+          <section className="sobrePublicPanel sobreIntroText" aria-labelledby="sobreTitulo">
+            <p className="sobreEyebrow">Parque Natural Municipal do Juqueriquerê</p>
+            <h1 id="sobreTitulo">Sobre o parque</h1>
+            <p className="sobreIntroDescription">{sobre?.descricao}</p>
+          </section>
 
-            <div className="carrossel horizontal galeria">
-              {imagensGaleria.map((imagem) => (
-                <ImagemGaleriaCard key={imagem.id} imagem={imagem} />
-              ))}
-            </div>
-          </div>
-
-          <div className="linhaPontilhadaLight" />
-
-          {/* ESPAÇOS DO PARQUE */}
-          <h1>Espaços do Parque</h1>
-
-          <div
-            className="carrossel horizontal"
-            id="carrosselEspacos"
+          <section
+            className={`vertical gap15 sobrePublicPanel sobreGalleryPanel${imagensGaleria.length === 0 ? " isEmpty" : ""}`}
+            aria-labelledby="sobreGaleriaTitulo"
           >
-            {espacos.map((espaco) => (
-              <div
-                key={espaco.id}
-                className="carrosselCard espacoCard vertical"
-                style={{
-                  backgroundImage: `url(${espaco.imagemUrl || imgNotFound})`,
-                }}
-              >
-                <div className="fade vertical gap5">
-                  <h1>{espaco.titulo}</h1>
-                  <p>{espaco.descricao}</p>
-                </div>
+            <div className="sobreSectionHeading">
+              <div>
+                <h2 id="sobreGaleriaTitulo">Galeria</h2>
+                <p>Imagens do parque e de seus ambientes naturais.</p>
               </div>
-            ))}
+            </div>
+            {imagensGaleria.length > 0 ? (
+              <SobreCarousel
+                itemCount={imagensGaleria.length}
+                className="galeria"
+                ariaLabel="Galeria do parque"
+              >
+                {imagensGaleria.map((imagem) => (
+                  <ImagemGaleriaCard key={imagem.id} imagem={imagem} />
+                ))}
+              </SobreCarousel>
+            ) : (
+              <p className="sobreEmptyState">Imagens da galeria ainda não disponíveis.</p>
+            )}
+          </section>
+        </div>
+
+        <section className="sobrePublicSection" aria-labelledby="sobreEspacosTitulo">
+          <div className="sobreSectionHeading">
+            <div>
+              <h2 id="sobreEspacosTitulo">Espaços do Parque</h2>
+              <p>Conheça os espaços e experiências disponíveis para os visitantes.</p>
+            </div>
+          </div>
+          {espacos.length > 0 ? (
+            <SobreCarousel
+              itemCount={espacos.length}
+              id="carrosselEspacos"
+              ariaLabel="Espaços do parque"
+            >
+              {espacos.map((espaco) => (
+                <div
+                  key={espaco.id}
+                  className="carrosselCard espacoCard vertical"
+                  style={{
+                    backgroundImage: `url(${espaco.imagemUrl || imgNotFound})`,
+                  }}
+                >
+                  <div className="fade vertical gap5">
+                    <h3>{espaco.titulo}</h3>
+                    <p>{espaco.descricao}</p>
+                  </div>
+                </div>
+              ))}
+            </SobreCarousel>
+          ) : (
+            <p className="sobreEmptyState">Os espaços do parque ainda não foram cadastrados.</p>
+          )}
+        </section>
+
+        <section className="sobrePublicPanel sobreAccessibilityPanel" aria-labelledby="sobreAcessibilidadeTitulo">
+          <p className="sobreEyebrow">Planeje sua visita</p>
+          <h2 id="sobreAcessibilidadeTitulo">{sobre?.acessibilidade_titulo || "Acessibilidade"}</h2>
+          <p className="sobrePanelDescription">{sobre?.acessibilidade_descricao}</p>
+        </section>
+
+        <section className="sobreVisitSection" aria-labelledby="sobreVisiteTitulo">
+          <div className="sobreSectionHeading">
+            <div>
+              <h2 id="sobreVisiteTitulo">Visite o Parque</h2>
+              <p>Informações práticas para organizar sua visita.</p>
+            </div>
           </div>
 
-          <div className="linhaPontilhadaLight" />
-
-          {/* ACESSIBILIDADE */}
-          <div className="vertical gap5">
-            <h1>{sobre?.acessibilidade_titulo || "Acessibilidade"}</h1>
-            <p>{sobre?.acessibilidade_descricao}</p>
-          </div>
-
-          <div className="linhaPontilhadaLight" />
-
-          {/* VISITE O PARQUE */}
-          <h1>Visite o Parque</h1>
-
-          <div className="vertical gap15 desktopWrap3">
-            <div className="vertical card" id="cardGrupo">
-              <h1>{sobre?.visitas_grupo_titulo}</h1>
+          <div className="vertical gap15 desktopWrap3 sobreVisitGrid">
+            <div className="vertical card sobreVisitCard" id="cardGrupo">
+              <h3>{sobre?.visitas_grupo_titulo}</h3>
               <p>{sobre?.visitas_grupo_descricao}</p>
               {sobre?.email_agendamento && (
                 <SimpleButton
@@ -712,13 +735,13 @@ export default function Sobre() {
               )}
             </div>
 
-            <div className="vertical card" id="cardHorario">
-              <h1>{sobre?.horario_titulo}</h1>
+            <div className="vertical card sobreVisitCard" id="cardHorario">
+              <h3>{sobre?.horario_titulo}</h3>
               <p>{sobre?.horario_descricao}</p>
             </div>
 
-            <div className="vertical card" id="cardEndereco">
-              <h1>{sobre?.endereco_titulo}</h1>
+            <div className="vertical card sobreVisitCard" id="cardEndereco">
+              <h3>{sobre?.endereco_titulo}</h3>
               <p>{sobre?.endereco_descricao}</p>
               {sobre?.link_mapa && (
                 <SimpleButton
@@ -731,8 +754,122 @@ export default function Sobre() {
               )}
             </div>
           </div>
+        </section>
       </section>
     </>
+  );
+}
+
+interface SobreCarouselProps {
+  children: ReactNode;
+  itemCount: number;
+  ariaLabel: string;
+  className?: string;
+  id?: string;
+}
+
+function SobreCarousel({
+  children,
+  itemCount,
+  ariaLabel,
+  className = "",
+  id,
+}: SobreCarouselProps) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+
+    const updateScrollState = () => {
+      setCanScrollLeft(track.scrollLeft > 1);
+      setCanScrollRight(track.scrollLeft + track.clientWidth < track.scrollWidth - 1);
+    };
+
+    const resizeObserver = new ResizeObserver(updateScrollState);
+    resizeObserver.observe(track);
+    Array.from(track.children).forEach((child) => resizeObserver.observe(child));
+
+    const animationFrame = window.requestAnimationFrame(updateScrollState);
+    track.addEventListener("scroll", updateScrollState, { passive: true });
+    track.addEventListener("load", updateScrollState, true);
+    window.addEventListener("resize", updateScrollState);
+
+    return () => {
+      window.cancelAnimationFrame(animationFrame);
+      track.removeEventListener("scroll", updateScrollState);
+      track.removeEventListener("load", updateScrollState, true);
+      window.removeEventListener("resize", updateScrollState);
+      resizeObserver.disconnect();
+    };
+  }, [itemCount]);
+
+  function scrollTrack(direction: -1 | 1) {
+    const track = trackRef.current;
+    if (!track) return;
+
+    const firstCard = track.querySelector<HTMLElement>(".carrosselCard");
+    const gap = Number.parseFloat(getComputedStyle(track).columnGap) || 0;
+    const distance = firstCard
+      ? firstCard.getBoundingClientRect().width + gap
+      : track.clientWidth * 0.8;
+
+    track.scrollBy({
+      left: distance * direction,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+    });
+  }
+
+  const carouselClassName = [
+    "carrossel",
+    "horizontal",
+    "sobreFadeCarousel",
+    className,
+    canScrollLeft ? "hasOverflowLeft" : "",
+    canScrollRight ? "hasOverflowRight" : "",
+  ].filter(Boolean).join(" ");
+
+  return (
+    <div className="sobreCarouselShell">
+      {canScrollLeft && (
+        <button
+          type="button"
+          className="sobreCarouselArrow sobreCarouselArrowLeft"
+          aria-label={`Mostrar conteúdo anterior de ${ariaLabel}`}
+          onClick={() => scrollTrack(-1)}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+        </button>
+      )}
+      <div
+        id={id}
+        ref={trackRef}
+        className={carouselClassName}
+        role="region"
+        aria-label={ariaLabel}
+        aria-roledescription="carrossel"
+      >
+        {children}
+      </div>
+      {canScrollRight && (
+        <button
+          type="button"
+          className="sobreCarouselArrow sobreCarouselArrowRight"
+          aria-label={`Mostrar próximo conteúdo de ${ariaLabel}`}
+          onClick={() => scrollTrack(1)}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </button>
+      )}
+    </div>
   );
 }
 

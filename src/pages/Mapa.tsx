@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePageTitle } from "../lib/hooks/usePageTitle.ts";
 
 import { db, type PontoInteresseDB } from "../lib/dexie.ts";
@@ -6,7 +6,7 @@ import type Trilha from './Trilhas/TrilhaInfo.tsx';
 import CardTrilha from '../components/ui/CardTrilha.tsx';
 import CardPonto from '../components/ui/CardPonto.tsx';
 //import TrilhasMap from '../components/ui/TrilhasMap.tsx';
-import Map from '../components/ui/Map/Map.tsx';
+import ParkMap from '../components/ui/Map/Map.tsx';
 
 import DraggableCarousel from '../components/ui/DraggableCarousel.tsx';
 import './_styles/explorar.css';
@@ -20,6 +20,8 @@ export default function Explorar() {
     const [trilhas, setTrilhas] = useState<Trilha[]>([]);
     const [pontosDados, setPontosDados] = useState<PontoInteresseDB[]>();
     const [pontosSize, setPontosSize] = useState<number[]>([0, 0]);
+    const [carregandoPontos, setCarregandoPontos] = useState(false);
+    const pontosCache = useRef(new Map<number, { pontos: PontoInteresseDB[]; total: number }>());
 
     const [trilhaSelecionada, setTrilhaSelecionada] = useState<number | undefined>(undefined);
 
@@ -39,20 +41,39 @@ export default function Explorar() {
 
     useEffect(() => {
         let active = true;
+        const trilhaId = trilhaSelecionada;
 
         async function carregarPontos() {
             setPontosDados([]);
             setPontosSize([0, 0]);
-            if (trilhaSelecionada === undefined) return;
+            if (trilhaId === undefined) {
+                setCarregandoPontos(false);
+                return;
+            }
+
+            const cached = pontosCache.current.get(trilhaId);
+            if (cached) {
+                setPontosDados(cached.pontos);
+                setPontosSize([cached.pontos.length, cached.total]);
+                setCarregandoPontos(false);
+                return;
+            }
+
+            setCarregandoPontos(true);
 
             try {
                 const query = db.pontos_interesse
                     .where('trilha_id')
-                    .equals(Number(trilhaSelecionada));
+                    .equals(Number(trilhaId));
                 const [lengthPontos, pontos] = await Promise.all([
                     query.count(),
                     query.limit(4).toArray(),
                 ]);
+
+                pontosCache.current.set(trilhaId, {
+                    pontos,
+                    total: lengthPontos,
+                });
 
                 if (active) {
                     setPontosDados(pontos);
@@ -62,6 +83,8 @@ export default function Explorar() {
                 if (active) {
                     console.error("Erro ao carregar pontos da trilha selecionada:", error);
                 }
+            } finally {
+                if (active) setCarregandoPontos(false);
             }
         }
 
@@ -98,37 +121,30 @@ export default function Explorar() {
         />
     ));
 
-    const pontos = 
+    const pontos =
         pontosDados?.map((ponto) => (
-                                            <motion.div
-                                                key={ponto.id}
-                                                variants={{
-                                                    hidden: {
-                                                        opacity: 0,
-                                                        y: 15,
-                                                    },
-                                                    visible: {
-                                                        opacity: 1,
-                                                        y: 0,
-                                                        transition: {
-                                                            duration: 0.25,
-                                                        },
-                                                    },
-                                                    exit: {
-                                                        opacity: 0,
-                                                        y: -10,
-                                                        transition: {
-                                                            duration: 0.15,
-                                                        },
-                                                    },
-                                                }}
-                                            >
-                                                <CardPonto
-                                                    ponto={ponto}
-                                                    trilhaId={trilhaAtual.id}
-                                                />
-                                            </motion.div>
-                                        ));
+            <motion.div
+                key={ponto.id}
+                variants={{
+                    hidden: { opacity: 0, y: 8 },
+                    visible: {
+                        opacity: 1,
+                        y: 0,
+                        transition: { duration: 0.18 },
+                    },
+                    exit: {
+                        opacity: 0,
+                        y: -6,
+                        transition: { duration: 0.1 },
+                    },
+                }}
+            >
+                <CardPonto
+                    ponto={ponto}
+                    trilhaId={trilhaAtual.id}
+                />
+            </motion.div>
+        ));
 
     // const pontosList = (pontosDados ?? []).map((ponto, index) => (
     //     <CardPonto
@@ -147,7 +163,7 @@ export default function Explorar() {
                     <h1>Mapa geral do Parque</h1>
                     <div className="mapa">
                         {/* Repasse o array de IDs (trilha + ramais) e garanta que o onClick atualize o estado da trilha principal */}
-                        <Map
+                        <ParkMap
                             highlight={highlightIds}
                             onClick={(trailId) => setTrilhaSelecionada(trailId)}
                         />
@@ -160,50 +176,76 @@ export default function Explorar() {
                             <h1>Trilhas</h1>
                             <SimpleButton path='/trilhas' tema='none'>Todas as Trilhas</SimpleButton>
                         </div>
-                        <DraggableCarousel
-                            items={trilhasList}
-                            activeId={trilhaSelecionada}
-                            onChange={(id) => setTrilhaSelecionada(Number(id))}
-                        />
+                        <div className="mapaTrilhasCarousel">
+                            <DraggableCarousel
+                                items={trilhasList}
+                                activeId={trilhaSelecionada}
+                                onChange={(id) => setTrilhaSelecionada(Number(id))}
+                            />
+                        </div>
                     </div>
                     <div className="vertical gap15">
                         <div className="vertical gap15">
                             <h3>Pontos de interesse nesta trilha:</h3>
-                                <AnimatePresence mode="wait">
-                                    
-                                        {pontosSize[0] > 0 ? 
-                                            <>
-                                            <motion.div
+                                <AnimatePresence mode="popLayout" initial={false}>
+                                    {carregandoPontos ? (
+                                        <motion.p
+                                            key={`carregando-${trilhaSelecionada}`}
+                                            initial={{ opacity: 0 }}
+                                            animate={{ opacity: 1 }}
+                                            exit={{ opacity: 0 }}
+                                            aria-live="polite"
+                                        >
+                                            Carregando pontos de interesse...
+                                        </motion.p>
+                                    ) : pontosSize[0] > 0 ? (
+                                        <motion.div
                                             key={trilhaSelecionada}
-                                            className="listaGrid"
-                                            id="pontosList"
+                                            className="vertical gap15"
                                             initial="hidden"
                                             animate="visible"
                                             exit="exit"
                                             variants={{
-                                                hidden: {},
-                                                visible: {
-                                                    transition: {
-                                                        staggerChildren: 0.06,
-                                                    },
-                                                },
+                                                hidden: { opacity: 0 },
+                                                visible: { opacity: 1 },
                                                 exit: {
-                                                    transition: {
-                                                        staggerChildren: 0.03,
-                                                        staggerDirection: -1,
-                                                    },
+                                                    opacity: 0,
+                                                    transition: { duration: 0.1 },
                                                 },
                                             }}
                                         >
-                                            {pontos}
+                                            <motion.div
+                                                className="listaGrid"
+                                                id="pontosList"
+                                                variants={{
+                                                    hidden: {},
+                                                    visible: {
+                                                        transition: {
+                                                            staggerChildren: 0.025,
+                                                        },
+                                                    },
+                                                    exit: {
+                                                        transition: {
+                                                            staggerChildren: 0.015,
+                                                            staggerDirection: -1,
+                                                        },
+                                                    },
+                                                }}
+                                            >
+                                                {pontos}
+                                            </motion.div>
+                                            <p>Exibindo {pontosSize[0]} de {pontosSize[1]} pontos de interesse</p>
                                         </motion.div>
-                                        <p>Exibindo {pontosSize[0]} de {pontosSize[1]} pontos de interesse</p>
-                                        </>
-                                        : 
-                                        <>
-                                            <h3>Por enquanto, não temos nenhum ponto de interesse nessa trilha :(</h3>
-                                        </>
-                                        }
+                                    ) : (
+                                        <motion.h3
+                                            key={`vazio-${trilhaSelecionada}`}
+                                            initial={{ opacity: 0 }}
+                                            animate={{ opacity: 1 }}
+                                            exit={{ opacity: 0 }}
+                                        >
+                                            Por enquanto, não temos nenhum ponto de interesse nessa trilha :(
+                                        </motion.h3>
+                                    )}
                                 </AnimatePresence>
                         </div>
                         <SimpleButton path={`/pontos?trilha=${trilhaSelecionada}`}>Todos os Pontos de Interesse</SimpleButton>

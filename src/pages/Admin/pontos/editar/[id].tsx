@@ -1,9 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { supabase } from "../../../../lib/services/crud";
+import { deleteById, supabase } from "../../../../lib/services/crud";
 import { db, type ImagemDB, type PontoInteresseDB } from "../../../../lib/dexie.ts";
+import { createPortal } from "react-dom";
 import SimpleButton from "../../../../components/ui/buttons/SimpleButton.tsx";
-import DraggableCarousel from "../../../../components/ui/DraggableCarousel.tsx";
+import { icons } from "../../../../components/ui/icons";
+import ImageEditCarousel, {
+    ImageEditCarouselAltText,
+} from "../../../../components/ui/ImageEditCarousel";
 import AutoResizeTextarea from "../../../../utils/AutoResizeTextarea.tsx";
 import { convertToWebP } from "../../../../utils/imageConverter.ts";
 import { uploadImagem } from "../../../../lib/services/images.ts";
@@ -32,12 +36,15 @@ export default function EditarPontoInteresse() {
 
     const [carregandoDados, setCarregandoDados] = useState(true);
     const [salvando, setSalvando] = useState(false);
+    const [excluindo, setExcluindo] = useState(false);
+    const [modalDelete, setModalDelete] = useState(false);
 
     // Controle de imagens
     const [imagensSalvas, setImagensSalvas] = useState<ImagemDB[]>([]);
     const [imagensSalvasUrls, setImagensSalvasUrls] = useState<Record<number, string>>({});
     const [imagensDeletadasIds, setImagensDeletadasIds] = useState<number[]>([]);
     const [novasImagens, setNovasImagens] = useState<NovaImagemPreview[]>([]);
+    const imagensInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         let urlsParaLimpar: string[] = [];
@@ -278,6 +285,26 @@ export default function EditarPontoInteresse() {
         }
     }
 
+    async function excluirPonto() {
+        if (!pontoAtual || !id || Number.isNaN(Number(id))) return;
+
+        setExcluindo(true);
+
+        try {
+            const idNumerico = Number(id);
+            await deleteById("pontos_interesse", idNumerico);
+            await db.pontos_interesse.delete(idNumerico);
+            setModalDelete(false);
+            navigate("/admin/pontos");
+        } catch (error) {
+            console.error("Erro ao excluir ponto de interesse:", error);
+            const mensagem = error instanceof Error ? error.message : String(error);
+            alert(`Erro ao excluir ponto: ${mensagem}`);
+        } finally {
+            setExcluindo(false);
+        }
+    }
+
     if (carregandoDados) {
         return <p style={{ padding: "20px" }}>Carregando dados...</p>;
     }
@@ -300,6 +327,22 @@ export default function EditarPontoInteresse() {
                 <h1>Editar {pontoAtual.nome}</h1>
 
                 <form className="card vertical gap15" onSubmit={handleSubmit}>
+                    <div className="editFormActions">
+                        <button type="submit" disabled={salvando || excluindo}>
+                            <img src={icons.dark.Save} alt="" />
+                            {salvando ? "Salvando..." : "Salvar alterações"}
+                        </button>
+                        <button
+                            type="button"
+                            className="btn-red"
+                            onClick={() => setModalDelete(true)}
+                            disabled={salvando || excluindo}
+                        >
+                            <img src={icons.dark.Trash} alt="" />
+                            Excluir ponto
+                        </button>
+                    </div>
+
                     <div className="desktopWrap">
                         {/* Coluna 1: Informações do Ponto */}
                         <div className="vertical gap15">
@@ -379,81 +422,82 @@ export default function EditarPontoInteresse() {
                             </div>
 
                             <div className="vertical gap15">
-                                <div className="vertical gap5" id="file">
-                                    <label>Adicionar novas imagens:</label>
+                                <div className="imageUploadHeader">
+                                    <div className="imageUploadSummary">
+                                        <span>Imagens do ponto</span>
+                                        <p>
+                                            {totalImagens} {totalImagens === 1 ? "imagem cadastrada" : "imagens cadastradas"}
+                                        </p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        className="imageUploadAddButton"
+                                        onClick={() => imagensInputRef.current?.click()}
+                                        disabled={salvando}
+                                        aria-label="Adicionar imagens ao ponto"
+                                    >
+                                        <img src={icons.dark.PlusDark} alt="" />
+                                        Adicionar
+                                    </button>
                                     <input
+                                        ref={imagensInputRef}
                                         type="file"
                                         accept="image/*"
                                         multiple
                                         onChange={handleFileChange}
                                         disabled={salvando}
+                                        hidden
                                     />
                                 </div>
 
                                 {totalImagens > 0 && (
                                     <div className="vertical gap5">
-                                        <p>
-                                            <strong>{totalImagens} imagem(ns) neste ponto:</strong>
-                                        </p>
-                                        <DraggableCarousel
+                                        <ImageEditCarousel
+                                            disabled={salvando}
                                             items={[
-                                                ...imagensSalvas.map((img, idx) => (
-                                                    <div
-                                                        key={`salva-${img.id ?? idx}`}
-                                                        className="uploadPreview vertical gap5 carrosselCard"
-                                                    >
-                                                        <img
-                                                            src={img.id != null ? imagensSalvasUrls[img.id] ?? "" : ""}
-                                                            alt={img.legenda || "Imagem salva"}
-                                                        />
-                                                        <button
-                                                            type="button"
-                                                            className="btn-red"
-                                                            onClick={() => handleRemoveSavedImage(img, idx)}
-                                                            disabled={salvando}
-                                                        >
-                                                            Excluir
-                                                        </button>
+                                                ...imagensSalvas.map((img, idx) => ({
+                                                    key: `salva-${img.id ?? idx}`,
+                                                    src: img.id != null ? imagensSalvasUrls[img.id] ?? "" : "",
+                                                    alt: img.legenda || "Imagem salva",
+                                                    removeLabel: `Excluir imagem ${idx + 1}`,
+                                                    onRemove: () => handleRemoveSavedImage(img, idx),
+                                                    details: (
                                                         <div className="vertical gap5">
                                                             <label>Texto alternativo:</label>
-                                                            <input
+                                                            <ImageEditCarouselAltText
                                                                 value={img.legenda ?? ""}
-                                                                onChange={(e) =>
-                                                                    handleSavedImageLegendChange(img.id!, e.target.value)
+                                                                onChange={(value) =>
+                                                                    handleSavedImageLegendChange(img.id!, value)
                                                                 }
                                                                 required
                                                                 disabled={salvando}
                                                             />
                                                         </div>
-                                                    </div>
-                                                )),
-                                                ...novasImagens.map((item, idx) => (
-                                                    <div
-                                                        key={`nova-${idx}`}
-                                                        className="uploadPreview vertical gap5 carrosselCard"
-                                                    >
-                                                        <img src={item.previewUrl} alt={item.file.name} />
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => handleRemoveNewImage(idx)}
-                                                            disabled={salvando}
-                                                        >
-                                                            Remover
-                                                        </button>
-                                                        <div className="vertical gap5">
-                                                            <label>Texto alternativo:</label>
-                                                            <input
-                                                                value={item.legenda}
-                                                                onChange={(e) =>
-                                                                    handleNewImageLegendChange(idx, e.target.value)
-                                                                }
-                                                                required
-                                                                disabled={salvando}
-                                                            />
-                                                        </div>
-                                                        <p>{item.file.name} (Nova)</p>
-                                                    </div>
-                                                )),
+                                                    ),
+                                                })),
+                                                ...novasImagens.map((item, idx) => ({
+                                                    key: `nova-${idx}`,
+                                                    src: item.previewUrl,
+                                                    alt: item.file.name,
+                                                    removeLabel: `Remover imagem ${item.file.name}`,
+                                                    onRemove: () => handleRemoveNewImage(idx),
+                                                    details: (
+                                                        <>
+                                                            <div className="vertical gap5">
+                                                                <label>Texto alternativo:</label>
+                                                                <ImageEditCarouselAltText
+                                                                    value={item.legenda}
+                                                                    onChange={(value) =>
+                                                                        handleNewImageLegendChange(idx, value)
+                                                                    }
+                                                                    required
+                                                                    disabled={salvando}
+                                                                />
+                                                            </div>
+                                                            <p>{item.file.name} (Nova)</p>
+                                                        </>
+                                                    ),
+                                                })),
                                             ]}
                                         />
                                     </div>
@@ -462,13 +506,37 @@ export default function EditarPontoInteresse() {
                         </div>
                     </div>
 
-                    <div className="btnFull">
-                        <button type="submit" disabled={salvando}>
-                            {salvando ? "Salvando alterações..." : "Salvar alterações"}
-                        </button>
-                    </div>
                 </form>
             </section>
+
+            {modalDelete &&
+                createPortal(
+                    <div className="modal vertical center editFormDeleteModal">
+                        <div className="modal-content card vertical gap15">
+                            <h2>Excluir ponto {pontoAtual.nome}?</h2>
+                            <p>Esta ação não pode ser revertida.</p>
+                            <div className="horizontal btnFull gap15">
+                                <button
+                                    type="button"
+                                    className="btn-dark"
+                                    onClick={() => setModalDelete(false)}
+                                    disabled={excluindo}
+                                >
+                                    Manter
+                                </button>
+                                <button
+                                    type="button"
+                                    className="btn-red"
+                                    onClick={excluirPonto}
+                                    disabled={excluindo}
+                                >
+                                    {excluindo ? "Excluindo..." : "Excluir"}
+                                </button>
+                            </div>
+                        </div>
+                    </div>,
+                    document.body
+                )}
         </ProtectedRoute>
     );
 }

@@ -17,9 +17,12 @@ import "../../_styles/admin.css";
 import "../../../style.css";
 
 import SimpleButton from "../../../components/ui/buttons/SimpleButton";
+import { icons } from "../../../components/ui/icons";
 import AutoResizeTextarea from "../../../utils/AutoResizeTextarea";
 import ProtectedRoute from "../../../components/Protected.tsx";
-import NativeCarousel from "../../../components/ui/DraggableCarousel";
+import ImageEditCarousel, {
+  ImageEditCarouselAltText,
+} from "../../../components/ui/ImageEditCarousel";
 import ImageCropperModal from "../../../components/ui/ImageCropperModal";
 import Switch from "../../../components/ui/buttons/Switch";
 import { createPortal } from "react-dom";
@@ -40,8 +43,8 @@ export default function EditarSobre() {
   const [espacos, setEspacos] = useState<EspacoParqueDB[]>([]);
   const [imagensEspacos, setImagensEspacos] = useState<Record<number, string>>({});
   const [imagensGaleria, setImagensGaleria] = useState<ImagemGaleriaDB[]>([]);
+  const [legendasGaleriaEditadas, setLegendasGaleriaEditadas] = useState<Record<number, string>>({});
   const [novaImagemGaleria, setNovaImagemGaleria] = useState<File | null>(null);
-  const [legendaGaleria, setLegendaGaleria] = useState("");
   const [salvandoGaleria, setSalvandoGaleria] = useState(false);
   const [removendoImagemGaleria, setRemovendoImagemGaleria] = useState<number | null>(null);
 
@@ -72,6 +75,9 @@ export default function EditarSobre() {
   const [modoPreviewBanner, setModoPreviewBanner] = useState("Depois");
   const [previewBannerAberto, setPreviewBannerAberto] = useState(false);
   const iframePreviewRef = React.useRef<HTMLIFrameElement>(null);
+  const previewCloseRef = React.useRef<HTMLButtonElement>(null);
+  const bannerInputRef = React.useRef<HTMLInputElement>(null);
+  const galeriaInputRef = React.useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     carregarSobre();
@@ -107,6 +113,28 @@ export default function EditarSobre() {
     textoBannerInicio,
     sobre?.descricao_banner_inicio,
   ]);
+
+  useEffect(() => {
+    if (!previewBannerAberto) return;
+
+    const overflowAnterior = document.body.style.overflow;
+    const elementoAnterior = document.activeElement;
+    document.body.style.overflow = "hidden";
+    previewCloseRef.current?.focus();
+
+    const lidarComTecla = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPreviewBannerAberto(false);
+    };
+
+    window.addEventListener("keydown", lidarComTecla);
+    return () => {
+      document.body.style.overflow = overflowAnterior;
+      window.removeEventListener("keydown", lidarComTecla);
+      if (elementoAnterior instanceof HTMLElement && elementoAnterior !== document.body) {
+        elementoAnterior.focus();
+      }
+    };
+  }, [previewBannerAberto]);
 
   useEffect(() => {
     const blobUrls = imagemBlobUrlsRef.current;
@@ -418,6 +446,23 @@ export default function EditarSobre() {
     event.target.value = "";
   }
 
+  async function editarRecorteBanner() {
+    try {
+      const source = novoBannerInicio
+        ? await converterArquivoParaBase64(novoBannerInicio)
+        : previewBannerInicio ||
+          (bannerInicio ? obterUrlImagem(bannerInicio.caminho_arquivo) : null);
+
+      if (!source) return;
+
+      setCropBannerSrc(source);
+      setCropBannerAberto(true);
+    } catch (error) {
+      console.error("Erro ao abrir o recorte do banner:", error);
+      alert("Não foi possível abrir o recorte do banner.");
+    }
+  }
+
   function concluirRecorteBanner(croppedBlob: Blob) {
     setCropBannerAberto(false);
     setCropBannerSrc(null);
@@ -503,6 +548,17 @@ export default function EditarSobre() {
     }
   }
 
+  function removerBannerSelecionado() {
+    if (bannerInicio) {
+      void removerBannerInicio();
+      return;
+    }
+
+    setNovoBannerInicio(null);
+    setPreviewBannerInicio(null);
+    setModoPreviewBanner("Depois");
+  }
+
   // --- IMAGENS SUPABASE STORAGE ---
   async function enviarImagem(caminho: string, arquivo: Blob) {
     const { error } = await supabase.storage
@@ -512,14 +568,14 @@ export default function EditarSobre() {
     if (error) throw error;
   }
 
-  async function cadastrarImagem(caminho: string, legenda: string) {
+  async function cadastrarImagem(caminho: string, legenda?: string) {
     const { data, error } = await supabase
       .from("imagens")
       .insert({
         trilha_id: null,
         ponto_interesse_id: null,
         caminho_arquivo: caminho,
-        legenda: legenda.trim() || null,
+        legenda: legenda?.trim() || null,
       })
       .select("id, caminho_arquivo, legenda")
       .single();
@@ -543,6 +599,7 @@ export default function EditarSobre() {
   // --- GALERIA ACTIONS ---
   function selecionarImagemGaleria(e: React.ChangeEvent<HTMLInputElement>) {
     setNovaImagemGaleria(e.target.files?.[0] || null);
+    e.target.value = "";
   }
 
   async function adicionarImagemGaleria() {
@@ -558,7 +615,7 @@ export default function EditarSobre() {
     try {
       if (navigator.onLine) {
         await enviarImagem(caminho, novaImagemGaleria);
-        const imagem = await cadastrarImagem(caminho, legendaGaleria);
+        const imagem = await cadastrarImagem(caminho);
 
         setImagensGaleria((prev) => [...prev, imagem]);
         if (db.imagens) {
@@ -573,7 +630,7 @@ export default function EditarSobre() {
         const imagemOffline: ImagemGaleriaDB = {
           id: Date.now(),
           caminho_arquivo: base64,
-          legenda: legendaGaleria.trim() || null,
+          legenda: null,
         };
 
         setImagensGaleria((prev) => [...prev, imagemOffline]);
@@ -586,9 +643,6 @@ export default function EditarSobre() {
       }
 
       setNovaImagemGaleria(null);
-      setLegendaGaleria("");
-      const input = document.getElementById("imagemGaleria") as HTMLInputElement | null;
-      if (input) input.value = "";
     } catch (error: any) {
       console.error("Erro ao adicionar imagem da galeria:", error);
       alert(`Não foi possível adicionar a imagem.\n\n${error?.message || error}`);
@@ -607,6 +661,11 @@ export default function EditarSobre() {
     try {
       if (db.imagens) await db.imagens.delete(imagem.id);
       setImagensGaleria((prev) => prev.filter((item) => item.id !== imagem.id));
+      setLegendasGaleriaEditadas((prev) => {
+        const atualizadas = { ...prev };
+        delete atualizadas[imagem.id];
+        return atualizadas;
+      });
 
       if (navigator.onLine) {
         await excluirImagem(imagem);
@@ -619,6 +678,51 @@ export default function EditarSobre() {
     } finally {
       setRemovendoImagemGaleria(null);
     }
+  }
+
+  function atualizarLegendaGaleria(imagemId: number, legenda: string) {
+    setLegendasGaleriaEditadas((prev) => ({ ...prev, [imagemId]: legenda }));
+  }
+
+  async function salvarLegendasGaleriaEditadas() {
+    const atualizacoes = Object.entries(legendasGaleriaEditadas)
+      .map(([id, legenda]) => ({
+        id: Number(id),
+        legenda: legenda.trim() || null,
+      }))
+      .filter(({ id }) => imagensGaleria.some((imagem) => imagem.id === id));
+
+    if (atualizacoes.length === 0) return;
+
+    for (const atualizacao of atualizacoes) {
+      if (db.imagens) {
+        await db.imagens.update(atualizacao.id, {
+          legenda: atualizacao.legenda ?? undefined,
+        });
+      }
+    }
+
+    if (navigator.onLine) {
+      for (const atualizacao of atualizacoes) {
+        const imagem = imagensGaleria.find((item) => item.id === atualizacao.id);
+        if (!imagem || imagem.caminho_arquivo.startsWith("data:")) continue;
+
+        const { error } = await supabase
+          .from("imagens")
+          .update({ legenda: atualizacao.legenda })
+          .eq("id", atualizacao.id);
+
+        if (error) throw error;
+      }
+    }
+
+    setImagensGaleria((prev) =>
+      prev.map((imagem) => {
+        const atualizacao = atualizacoes.find((item) => item.id === imagem.id);
+        return atualizacao ? { ...imagem, legenda: atualizacao.legenda } : imagem;
+      })
+    );
+    setLegendasGaleriaEditadas({});
   }
 
   // --- ESPAÇOS ACTIONS ---
@@ -1005,6 +1109,7 @@ export default function EditarSobre() {
         await db.sobre.put(dadosAtualizados);
       }
       setSobre(dadosAtualizados);
+      await salvarLegendasGaleriaEditadas();
 
       // 2. Tenta atualizar no Supabase se houver rede
       if (navigator.onLine) {
@@ -1012,7 +1117,6 @@ export default function EditarSobre() {
           .from("sobre")
           .update({
             descricao: sobre.descricao,
-            area: sobre.area,
             acessibilidade_titulo: sobre.acessibilidade_titulo,
             acessibilidade_descricao: sobre.acessibilidade_descricao,
             visitas_grupo_titulo: sobre.visitas_grupo_titulo,
@@ -1105,396 +1209,468 @@ export default function EditarSobre() {
               <h2>Banner da página inicial</h2>
               <p>Imagem grande exibida no topo da página inicial.</p>
 
-              <div className="uploadPreview bannerInicioPreview">
-                <img
-                  src={previewBannerInicio || bannerInicioPadrao}
-                  alt="Imagem atual do banner da página inicial"
-                />
+              <div className="bannerInicioEditorGrid">
+                <div className="bannerInicioImageColumn">
+                  <div className="uploadPreview bannerInicioPreview">
+                    <img
+                      src={previewBannerInicio || bannerInicioPadrao}
+                      alt="Imagem atual do banner da página inicial"
+                    />
+                    <div className="bannerInicioControls">
+                      {(bannerInicio || novoBannerInicio) && (
+                        <button
+                          type="button"
+                          className="bannerInicioControlButton"
+                          onClick={editarRecorteBanner}
+                          disabled={salvando || salvandoBannerInicio}
+                          aria-label="Editar corte do banner"
+                          title="Editar corte"
+                        >
+                          <img src={icons.dark.Edit} alt="" />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="bannerInicioControlButton"
+                        onClick={() => bannerInputRef.current?.click()}
+                        disabled={salvando || salvandoBannerInicio}
+                        aria-label="Trocar imagem do banner"
+                        title="Trocar imagem"
+                      >
+                        <img src={icons.dark.PlusDark} alt="" />
+                      </button>
+                      {(bannerInicio || novoBannerInicio) && (
+                        <button
+                          type="button"
+                          className="bannerInicioControlButton isDanger"
+                          onClick={removerBannerSelecionado}
+                          disabled={salvando || salvandoBannerInicio}
+                          aria-label="Remover imagem do banner"
+                          title="Remover imagem"
+                        >
+                          <img src={icons.dark.Trash} alt="" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <input
+                    ref={bannerInputRef}
+                    id="bannerInicio"
+                    type="file"
+                    accept="image/*"
+                    onChange={selecionarBannerInicio}
+                    disabled={salvando || salvandoBannerInicio}
+                    hidden
+                  />
+                </div>
+
+                <div className="bannerInicioTextColumn">
+                  <div className="vertical gap5 bannerInicioTextareaGroup">
+                    <label htmlFor="descricaoBannerInicio">Texto do banner:</label>
+                    <AutoResizeTextarea
+                      id="descricaoBannerInicio"
+                      className="bannerInicioTextarea"
+                      value={textoBannerInicio}
+                      onChange={(event) => setTextoBannerInicio(event.target.value)}
+                      disabled={salvando || salvandoBannerInicio}
+                      required
+                    />
+                  </div>
+
+                  <div className="bannerInicioActions">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewBannerAberto(true)}
+                      className="btn-light bannerInicioActionButton"
+                      disabled={salvando || salvandoBannerInicio}
+                    >
+                      <img
+                        className="bannerInicioActionIcon"
+                        src={icons.default.Home}
+                        alt=""
+                      />
+                      Pré-visualizar página inicial
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={salvando || salvandoBannerInicio}
+                      className="btnPrimary bannerInicioActionButton"
+                    >
+                      <img
+                        className="bannerInicioActionIcon"
+                        src={icons.dark.Save}
+                        alt=""
+                      />
+                      {salvandoBannerInicio ? "Salvando..." : "Salvar banner"}
+                    </button>
+                  </div>
+                </div>
               </div>
-
-              <div className="vertical gap5">
-                <label htmlFor="descricaoBannerInicio">Texto do banner:</label>
-                <AutoResizeTextarea
-                  id="descricaoBannerInicio"
-                  value={textoBannerInicio}
-                  onChange={(event) => setTextoBannerInicio(event.target.value)}
-                  disabled={salvando || salvandoBannerInicio}
-                  required
-                />
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setPreviewBannerAberto(true)}
-                className="btn-light"
-                disabled={salvando || salvandoBannerInicio}
-              >
-                Pré-visualizar página inicial
-              </button>
-
-              <div className="vertical gap5">
-                <label htmlFor="bannerInicio">Selecionar imagem:</label>
-                <input
-                  id="bannerInicio"
-                  type="file"
-                  accept="image/*"
-                  onChange={selecionarBannerInicio}
-                  disabled={salvando || salvandoBannerInicio}
-                />
-              </div>
-
-              {bannerInicio && (
-                <button
-                  type="button"
-                  onClick={removerBannerInicio}
-                  disabled={salvando || salvandoBannerInicio}
-                  className="btnDanger"
-                >
-                  {salvandoBannerInicio ? "Removendo..." : "Remover banner"}
-                </button>
-              )}
-
-              <button
-                type="submit"
-                disabled={salvando || salvandoBannerInicio}
-                className="btnPrimary"
-              >
-                {salvandoBannerInicio ? "Salvando..." : "Salvar banner"}
-              </button>
             </div>
           </form>
 
           <form className="vertical gap15" onSubmit={handleSubmit}>
-          <div className="card vertical gap30">
-          {/* Informações Gerais */}
-          <div className="vertical gap15">
-            <h2>Informações gerais</h2>
-            <div className="vertical gap5">
-              <label>Descrição do parque:</label>
-              <AutoResizeTextarea
-                value={sobre.descricao}
-                onChange={(e) => atualizarCampo("descricao", e.target.value)}
-                disabled={salvando || salvandoBannerInicio}
-                required
-              />
-            </div>
-            <div className="vertical gap5">
-              <label>Área do parque:</label>
-              <input
-                type="text"
-                value={sobre.area || ""}
-                onChange={(e) => atualizarCampo("area", e.target.value)}
-                disabled={salvando || salvandoBannerInicio}
-              />
-            </div>
-          </div>
-
-          <div className="linhaHorizontalDark"></div>
-
-          {/* Galeria */}
-          <div className="vertical gap15" id="secaoGaleriaSobre">
-            <h2>Galeria</h2>
-            <div className="vertical desktopWrap gap30">
-              <div className="vertical gap15" id="sobreAdminGaleriaLeft">
-                <h4>Adicionar imagem</h4>
-                <div className="vertical gap5">
-                  <label htmlFor="imagemGaleria">Imagem:</label>
-                  <input
-                    id="imagemGaleria"
-                    type="file"
-                    accept="image/*"
-                    onChange={selecionarImagemGaleria}
-                    disabled={salvandoGaleria}
-                  />
-                  {novaImagemGaleria && (
-                    <p>
-                      Imagem selecionada: <strong>{novaImagemGaleria.name}</strong>
-                    </p>
-                  )}
-                </div>
-                <div className="vertical gap5">
-                  <label htmlFor="legendaGaleria">Legenda:</label>
-                  <input
-                    id="legendaGaleria"
-                    type="text"
-                    value={legendaGaleria}
-                    onChange={(e) => setLegendaGaleria(e.target.value)}
-                    placeholder="Ex.: Sede administrativa"
-                    disabled={salvandoGaleria}
-                  />
-                </div>
+            <div className="card vertical gap30">
+              <div className="sobreAdminFormActions">
+                <h2>Informações da página Sobre</h2>
                 <button
-                  type="button"
-                  onClick={adicionarImagemGaleria}
-                  disabled={salvandoGaleria}
+                  type="submit"
+                  disabled={salvando || salvandoBannerInicio}
+                  className="btnPrimary"
                 >
-                  {salvandoGaleria ? "Adicionando..." : "Adicionar imagem"}
+                  <img src={icons.dark.Save} alt="" />
+                  {salvando ? "Salvando..." : "Salvar alterações"}
                 </button>
               </div>
 
-              <div className="vertical gap5">
-                <h4>Imagens cadastradas:</h4>
-                {imagensGaleria.length > 0 ? (
-                  <NativeCarousel
-                    items={imagensGaleria.map((imagem) => {
-                      const src = obterUrlImagem(imagem.caminho_arquivo);
-                      return (
-                        <div key={imagem.id} className="cardGaleriaItem vertical gap10">
-                          <img src={src} alt={imagem.legenda || "Imagem da galeria"} />
-                          <p>{imagem.legenda || "Sem legenda"}</p>
-                          <button
-                            type="button"
-                            onClick={() => removerImagemGaleria(imagem)}
-                            disabled={removendoImagemGaleria === imagem.id}
-                            className="btnDanger"
-                          >
-                            {removendoImagemGaleria === imagem.id ? "Removendo..." : "Excluir"}
-                          </button>
-                        </div>
-                      );
-                    })}
-                  />
-                ) : (
-                  <p>Nenhuma imagem cadastrada na galeria.</p>
-                )}
-              </div>
-            </div>
-          </div>
+              <div className="sobreDescricaoGaleriaGrid">
+                <div className="vertical gap15 sobreDescricaoColumn sobreAdminPanel">
+                  <h2>Informações gerais</h2>
+                  <div className="vertical gap5 sobreDescricaoField">
+                    <label htmlFor="descricaoParque">Descrição do parque:</label>
+                    <AutoResizeTextarea
+                      id="descricaoParque"
+                      className="sobreDescricaoTextarea"
+                      value={sobre.descricao}
+                      onChange={(e) => atualizarCampo("descricao", e.target.value)}
+                      disabled={salvando || salvandoBannerInicio}
+                      required
+                    />
+                  </div>
+                </div>
 
-          <div className="linhaHorizontalDark"></div>
-
-          {/* Espaços do Parque */}
-          <div className="vertical gap15">
-            <div className="horizontal spaceBetween alignCenter">
-              <h2>Espaços do Parque</h2>
-              <button
-                type="button"
-                onClick={() => setAdicionandoEspaco(true)}
-                disabled={salvandoEspaco}
-              >
-                + Adicionar Espaço
-              </button>
-            </div>
-
-            {espacos.length > 0 ? (
-              <div className="vertical gap10">
-                <p>Arraste os cartões para alterar a ordem. Se preferir, use as setas.</p>
-                <div
-                  className="espacosAdminCarousel"
-                  aria-label="Espaços do parque; arraste para reordenar"
-                >
-                  {espacos.map((espaco, indice) => (
-                    <motion.article
-                      key={espaco.id}
-                      layout="position"
-                      animate={
-                        arrastandoEspacoId === espaco.id
-                          ? { scale: 1.04, rotate: 1.5, y: -8, opacity: 0.92 }
-                          : { scale: 1, rotate: 0, y: 0, opacity: 1 }
-                      }
-                      whileHover={
-                        arrastandoEspacoId === espaco.id
-                          ? undefined
-                          : { scale: 1.015, y: -3 }
-                      }
-                      transition={{ type: "spring", stiffness: 360, damping: 28 }}
-                      className={`espacoCard espacoAdminCard${arrastandoEspacoId === espaco.id ? " isDragging" : ""}`}
-                      style={{
-                        backgroundImage: `url("${imagensEspacos[espaco.id] || imgNotFound}")`,
-                      }}
-                      onDragOver={(event) => {
-                        event.preventDefault();
-                        event.dataTransfer.dropEffect = "move";
-                      }}
-                      onDrop={(event) => finalizarArrasteEspaco(event, espaco.id)}
+                <div className="vertical gap15 sobreAdminPanel" id="secaoGaleriaSobre">
+                  <h2>Galeria</h2>
+                  <div className="imageUploadHeader">
+                    <div className="imageUploadSummary">
+                      <span>Imagens da galeria</span>
+                      <p>
+                        {imagensGaleria.length}{" "}
+                        {imagensGaleria.length === 1 ? "imagem cadastrada" : "imagens cadastradas"}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="imageUploadAddButton"
+                      onClick={() => galeriaInputRef.current?.click()}
+                      disabled={salvandoGaleria || salvando}
+                      aria-label="Selecionar imagem para a galeria"
                     >
+                      <img src={icons.dark.PlusDark} alt="" />
+                      Adicionar
+                    </button>
+                    <input
+                      ref={galeriaInputRef}
+                      id="imagemGaleria"
+                      type="file"
+                      accept="image/*"
+                      onChange={selecionarImagemGaleria}
+                      disabled={salvandoGaleria || salvando}
+                      hidden
+                    />
+                  </div>
+
+                  {novaImagemGaleria && (
+                    <div className="sobreGaleriaPendingImage">
+                      <span title={novaImagemGaleria.name}>{novaImagemGaleria.name}</span>
                       <button
                         type="button"
-                        className="espacoAdminDragHandle"
-                        draggable={!salvandoOrdemEspacos}
-                        onDragStart={(event) => iniciarArrasteEspaco(event, espaco.id)}
-                        onDragEnd={() => setArrastandoEspacoId(null)}
-                        onKeyDown={(event) => {
-                          if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-                            event.preventDefault();
-                            moverEspacoPorTeclado(
-                              espaco.id,
-                              event.key === "ArrowLeft" ? -1 : 1
-                            );
-                          }
-                        }}
-                        disabled={salvandoOrdemEspacos}
-                        aria-label={`Arrastar ${espaco.titulo} para reordenar. Use as setas esquerda e direita para mover.`}
-                        title="Arraste para reordenar; as setas do teclado também movem o cartão"
+                        className="imageUploadAddButton"
+                        onClick={adicionarImagemGaleria}
+                        disabled={salvandoGaleria}
                       >
-                        ⠿ Arrastar
+                        <img src={icons.dark.Save} alt="" />
+                        {salvandoGaleria ? "Cadastrando..." : "Cadastrar imagem"}
                       </button>
-                      <div className="fade vertical gap10 espacoAdminFade">
-                        <h3>{espaco.titulo}</h3>
-                        <p>{espaco.descricao}</p>
-                        <div className="espacoAdminCardActions">
-                          <div className="espacoAdminMoveButtons">
-                            <button
-                              type="button"
-                              onClick={() => moverEspacoPorTeclado(espaco.id, -1)}
-                              disabled={indice === 0 || salvandoOrdemEspacos}
-                              aria-label={`Mover ${espaco.titulo} para a esquerda`}
-                            >
-                              ←
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => moverEspacoPorTeclado(espaco.id, 1)}
-                              disabled={indice === espacos.length - 1 || salvandoOrdemEspacos}
-                              aria-label={`Mover ${espaco.titulo} para a direita`}
-                            >
-                              →
-                            </button>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => abrirEdicaoEspaco(espaco)}
-                            disabled={salvandoEspaco || salvandoOrdemEspacos}
-                          >
-                            Editar
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => removerEspaco(espaco)}
-                            disabled={
-                              removendoEspaco === espaco.id ||
-                              salvandoEspaco ||
-                              salvandoOrdemEspacos
-                            }
-                            className="btnDanger"
-                          >
-                            {removendoEspaco === espaco.id ? "Removendo..." : "Excluir"}
-                          </button>
-                        </div>
-                      </div>
-                    </motion.article>
-                  ))}
+                    </div>
+                  )}
+
+                  {imagensGaleria.length > 0 ? (
+                    <ImageEditCarousel
+                      disabled={salvando || salvandoGaleria || removendoImagemGaleria !== null}
+                      items={imagensGaleria.map((imagem, index) => {
+                        const legenda = legendasGaleriaEditadas[imagem.id] ?? imagem.legenda ?? "";
+                        return {
+                          key: imagem.id,
+                          src: obterUrlImagem(imagem.caminho_arquivo),
+                          alt: legenda || "Imagem da galeria",
+                          removeLabel: `Excluir imagem ${index + 1}`,
+                          onRemove: () => removerImagemGaleria(imagem),
+                          details: (
+                            <div className="vertical gap5">
+                              <label htmlFor={`legendaGaleria-${imagem.id}`}>Legenda:</label>
+                              <ImageEditCarouselAltText
+                                id={`legendaGaleria-${imagem.id}`}
+                                value={legenda}
+                                onChange={(value) => atualizarLegendaGaleria(imagem.id, value)}
+                                disabled={salvando || salvandoGaleria || removendoImagemGaleria !== null}
+                              />
+                            </div>
+                          ),
+                        };
+                      })}
+                    />
+                  ) : (
+                    <p>Nenhuma imagem cadastrada na galeria.</p>
+                  )}
                 </div>
               </div>
-            ) : (
-              <p>Nenhum espaço cadastrado ainda.</p>
-            )}
-          </div>
 
-          <div className="linhaHorizontalDark"></div>
+              <div className="linhaHorizontalDark"></div>
 
-          {/* Acessibilidade */}
-          <div className="vertical gap15">
-            <h2>Acessibilidade</h2>
-            <div className="vertical gap5">
-              <label>Título:</label>
-              <input
-                type="text"
-                value={sobre.acessibilidade_titulo || ""}
-                onChange={(e) => atualizarCampo("acessibilidade_titulo", e.target.value)}
-                disabled={salvando || salvandoBannerInicio}
-              />
-            </div>
-            <div className="vertical gap5">
-              <label>Descrição:</label>
-              <AutoResizeTextarea
-                value={sobre.acessibilidade_descricao || ""}
-                onChange={(e) => atualizarCampo("acessibilidade_descricao", e.target.value)}
-                disabled={salvando || salvandoBannerInicio}
-              />
-            </div>
-          </div>
+              <section className="vertical gap15 sobreAdminPanel" aria-labelledby="sobreEspacosTitulo">
+                <div className="sobreAdminSectionHeader">
+                  <div>
+                    <h2 id="sobreEspacosTitulo">Espaços do Parque</h2>
+                    <p>Gerencie os espaços e organize a ordem em que aparecem no site.</p>
+                  </div>
+                  <button
+                    type="button"
+                    className="sobreAdminAddSpaceButton"
+                    onClick={() => setAdicionandoEspaco(true)}
+                    disabled={salvandoEspaco}
+                  >
+                    <img src={icons.dark.PlusDark} alt="" />
+                    Adicionar espaço
+                  </button>
+                </div>
 
-          <div className="linhaHorizontalDark"></div>
+                {espacos.length > 0 ? (
+                  <div
+                    className="espacosAdminCarousel"
+                    aria-label="Espaços do parque; arraste para reordenar"
+                  >
+                    {espacos.map((espaco, indice) => (
+                      <motion.article
+                        key={espaco.id}
+                        layout="position"
+                        animate={
+                          arrastandoEspacoId === espaco.id
+                            ? { scale: 1.04, rotate: 1.5, y: -8, opacity: 0.92 }
+                            : { scale: 1, rotate: 0, y: 0, opacity: 1 }
+                        }
+                        whileHover={
+                          arrastandoEspacoId === espaco.id
+                            ? undefined
+                            : { scale: 1.015, y: -3 }
+                        }
+                        transition={{ type: "spring", stiffness: 360, damping: 28 }}
+                        className={`espacoCard espacoAdminCard${arrastandoEspacoId === espaco.id ? " isDragging" : ""}`}
+                        style={{
+                          backgroundImage: `url("${imagensEspacos[espaco.id] || imgNotFound}")`,
+                        }}
+                        onDragOver={(event) => {
+                          event.preventDefault();
+                          event.dataTransfer.dropEffect = "move";
+                        }}
+                        onDrop={(event) => finalizarArrasteEspaco(event, espaco.id)}
+                      >
+                        <button
+                          type="button"
+                          className="espacoAdminDragHandle"
+                          draggable={!salvandoOrdemEspacos}
+                          onDragStart={(event) => iniciarArrasteEspaco(event, espaco.id)}
+                          onDragEnd={() => setArrastandoEspacoId(null)}
+                          onKeyDown={(event) => {
+                            if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+                              event.preventDefault();
+                              moverEspacoPorTeclado(
+                                espaco.id,
+                                event.key === "ArrowLeft" ? -1 : 1
+                              );
+                            }
+                          }}
+                          disabled={salvandoOrdemEspacos}
+                          aria-label={`Arrastar ${espaco.titulo} para reordenar. Use as setas esquerda e direita para mover.`}
+                          title="Arraste para reordenar; as setas do teclado também movem o cartão"
+                        >
+                          ⠿ Arrastar
+                        </button>
+                        <div className="fade vertical gap10 espacoAdminFade">
+                          <h3>{espaco.titulo}</h3>
+                          <p>{espaco.descricao}</p>
+                          <div className="espacoAdminCardActions">
+                            <div className="espacoAdminMoveButtons">
+                              <button
+                                type="button"
+                                onClick={() => moverEspacoPorTeclado(espaco.id, -1)}
+                                disabled={indice === 0 || salvandoOrdemEspacos}
+                                aria-label={`Mover ${espaco.titulo} para a esquerda`}
+                              >
+                                ←
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => moverEspacoPorTeclado(espaco.id, 1)}
+                                disabled={indice === espacos.length - 1 || salvandoOrdemEspacos}
+                                aria-label={`Mover ${espaco.titulo} para a direita`}
+                              >
+                                →
+                              </button>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => abrirEdicaoEspaco(espaco)}
+                              disabled={salvandoEspaco || salvandoOrdemEspacos}
+                            >
+                              Editar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => removerEspaco(espaco)}
+                              disabled={
+                                removendoEspaco === espaco.id ||
+                                salvandoEspaco ||
+                                salvandoOrdemEspacos
+                              }
+                              className="btnDanger"
+                            >
+                              {removendoEspaco === espaco.id ? "Removendo..." : "Excluir"}
+                            </button>
+                          </div>
+                        </div>
+                      </motion.article>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="sobreAdminEmptyState">Nenhum espaço cadastrado ainda.</p>
+                )}
+              </section>
 
-          {/* Visitas em Grupo */}
-          <div className="vertical gap15">
-            <h2>Visitas em Grupo</h2>
-            <div className="vertical gap5">
-              <label>Título:</label>
-              <input
-                type="text"
-                value={sobre.visitas_grupo_titulo || ""}
-                onChange={(e) => atualizarCampo("visitas_grupo_titulo", e.target.value)}
-                disabled={salvando || salvandoBannerInicio}
-              />
-            </div>
-            <div className="vertical gap5">
-              <label>Descrição:</label>
-              <AutoResizeTextarea
-                value={sobre.visitas_grupo_descricao || ""}
-                onChange={(e) => atualizarCampo("visitas_grupo_descricao", e.target.value)}
-                disabled={salvando || salvandoBannerInicio}
-              />
-            </div>
-          </div>
+              <div className="linhaHorizontalDark"></div>
 
-          <div className="linhaHorizontalDark"></div>
+              <div className="sobreAdminTwoColumnGrid">
+                <section className="vertical gap15 sobreAdminPanel" aria-labelledby="sobreAcessibilidadeTitulo">
+                  <div className="sobreAdminSectionHeading">
+                    <h2 id="sobreAcessibilidadeTitulo">Acessibilidade</h2>
+                    <p>Descreva os recursos e orientações de acessibilidade do parque.</p>
+                  </div>
+                  <div className="vertical gap5">
+                    <label htmlFor="acessibilidadeTitulo">Título:</label>
+                    <input
+                      id="acessibilidadeTitulo"
+                      type="text"
+                      value={sobre.acessibilidade_titulo || ""}
+                      onChange={(e) => atualizarCampo("acessibilidade_titulo", e.target.value)}
+                      disabled={salvando || salvandoBannerInicio}
+                    />
+                  </div>
+                  <div className="vertical gap5 sobreAdminFillField">
+                    <label htmlFor="acessibilidadeDescricao">Descrição:</label>
+                    <AutoResizeTextarea
+                      id="acessibilidadeDescricao"
+                      className="sobreAdminFillTextarea"
+                      value={sobre.acessibilidade_descricao || ""}
+                      onChange={(e) => atualizarCampo("acessibilidade_descricao", e.target.value)}
+                      disabled={salvando || salvandoBannerInicio}
+                    />
+                  </div>
+                </section>
 
-          {/* Horários e Endereço */}
-          <div className="vertical gap15">
-            <h2>Horário de Funcionamento e Localização</h2>
-            <div className="vertical gap5">
-              <label>Título do Horário:</label>
-              <input
-                type="text"
-                value={sobre.horario_titulo || ""}
-                onChange={(e) => atualizarCampo("horario_titulo", e.target.value)}
-                disabled={salvando || salvandoBannerInicio}
-              />
-            </div>
-            <div className="vertical gap5">
-              <label>Descrição do Horário:</label>
-              <AutoResizeTextarea
-                value={sobre.horario_descricao || ""}
-                onChange={(e) => atualizarCampo("horario_descricao", e.target.value)}
-                disabled={salvando || salvandoBannerInicio}
-              />
-            </div>
-            <div className="vertical gap5">
-              <label>Título do Endereço:</label>
-              <input
-                type="text"
-                value={sobre.endereco_titulo || ""}
-                onChange={(e) => atualizarCampo("endereco_titulo", e.target.value)}
-                disabled={salvando || salvandoBannerInicio}
-              />
-            </div>
-            <div className="vertical gap5">
-              <label>Descrição do Endereço:</label>
-              <AutoResizeTextarea
-                value={sobre.endereco_descricao || ""}
-                onChange={(e) => atualizarCampo("endereco_descricao", e.target.value)}
-                disabled={salvando || salvandoBannerInicio}
-              />
-            </div>
-            <div className="vertical gap5">
-              <label>E-mail para Agendamentos:</label>
-              <input
-                type="email"
-                value={sobre.email_agendamento || ""}
-                onChange={(e) => atualizarCampo("email_agendamento", e.target.value)}
-                disabled={salvando || salvandoBannerInicio}
-              />
-            </div>
-            <div className="vertical gap5">
-              <label>Link do Mapa (Google Maps):</label>
-              <input
-                type="text"
-                value={sobre.link_mapa || ""}
-                onChange={(e) => atualizarCampo("link_mapa", e.target.value)}
-                disabled={salvando || salvandoBannerInicio}
-              />
-            </div>
-          </div>
+                <section className="vertical gap15 sobreAdminPanel" aria-labelledby="sobreVisitasTitulo">
+                  <div className="sobreAdminSectionHeading">
+                    <h2 id="sobreVisitasTitulo">Visitas em Grupo</h2>
+                    <p>Edite as informações exibidas para o agendamento de grupos.</p>
+                  </div>
+                  <div className="vertical gap5">
+                    <label htmlFor="visitasGrupoTitulo">Título:</label>
+                    <input
+                      id="visitasGrupoTitulo"
+                      type="text"
+                      value={sobre.visitas_grupo_titulo || ""}
+                      onChange={(e) => atualizarCampo("visitas_grupo_titulo", e.target.value)}
+                      disabled={salvando || salvandoBannerInicio}
+                    />
+                  </div>
+                  <div className="vertical gap5">
+                    <label htmlFor="visitasGrupoDescricao">Descrição:</label>
+                    <AutoResizeTextarea
+                      id="visitasGrupoDescricao"
+                      value={sobre.visitas_grupo_descricao || ""}
+                      onChange={(e) => atualizarCampo("visitas_grupo_descricao", e.target.value)}
+                      disabled={salvando || salvandoBannerInicio}
+                    />
+                  </div>
+                </section>
+              </div>
 
-          <button
-            type="submit"
-            disabled={salvando || salvandoBannerInicio}
-            className="btnPrimary"
-          >
-            {salvando ? "Salvando..." : "Salvar Alterações"}
-          </button>
+              <div className="linhaHorizontalDark"></div>
+
+              <section className="vertical gap15 sobreAdminPanel" aria-labelledby="sobreHorarioLocalizacaoTitulo">
+                <div className="sobreAdminSectionHeading">
+                  <h2 id="sobreHorarioLocalizacaoTitulo">Horário e localização</h2>
+                  <p>Atualize os dados de funcionamento, endereço e contato.</p>
+                </div>
+                <div className="sobreAdminTwoColumnGrid">
+                  <div className="vertical gap15 sobreAdminPanelInner">
+                    <h3>Funcionamento</h3>
+                    <div className="vertical gap5">
+                      <label htmlFor="horarioTitulo">Título do horário:</label>
+                      <input
+                        id="horarioTitulo"
+                        type="text"
+                        value={sobre.horario_titulo || ""}
+                        onChange={(e) => atualizarCampo("horario_titulo", e.target.value)}
+                        disabled={salvando || salvandoBannerInicio}
+                      />
+                    </div>
+                    <div className="vertical gap5 sobreAdminFillField">
+                      <label htmlFor="horarioDescricao">Descrição do horário:</label>
+                      <AutoResizeTextarea
+                        id="horarioDescricao"
+                        className="sobreAdminFillTextarea"
+                        value={sobre.horario_descricao || ""}
+                        onChange={(e) => atualizarCampo("horario_descricao", e.target.value)}
+                        disabled={salvando || salvandoBannerInicio}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="vertical gap15 sobreAdminPanelInner">
+                    <h3>Endereço e contato</h3>
+                    <div className="vertical gap5">
+                      <label htmlFor="enderecoTitulo">Título do endereço:</label>
+                      <input
+                        id="enderecoTitulo"
+                        type="text"
+                        value={sobre.endereco_titulo || ""}
+                        onChange={(e) => atualizarCampo("endereco_titulo", e.target.value)}
+                        disabled={salvando || salvandoBannerInicio}
+                      />
+                    </div>
+                    <div className="vertical gap5">
+                      <label htmlFor="enderecoDescricao">Descrição do endereço:</label>
+                      <AutoResizeTextarea
+                        id="enderecoDescricao"
+                        value={sobre.endereco_descricao || ""}
+                        onChange={(e) => atualizarCampo("endereco_descricao", e.target.value)}
+                        disabled={salvando || salvandoBannerInicio}
+                      />
+                    </div>
+                    <div className="vertical gap5">
+                      <label htmlFor="emailAgendamento">E-mail para agendamentos:</label>
+                      <input
+                        id="emailAgendamento"
+                        type="email"
+                        value={sobre.email_agendamento || ""}
+                        onChange={(e) => atualizarCampo("email_agendamento", e.target.value)}
+                        disabled={salvando || salvandoBannerInicio}
+                      />
+                    </div>
+                    <div className="vertical gap5">
+                      <label htmlFor="linkMapa">Link do mapa (Google Maps):</label>
+                      <input
+                        id="linkMapa"
+                        type="text"
+                        value={sobre.link_mapa || ""}
+                        onChange={(e) => atualizarCampo("link_mapa", e.target.value)}
+                        disabled={salvando || salvandoBannerInicio}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </section>
+
           </div>
           </form>
         </div>
@@ -1658,7 +1834,6 @@ export default function EditarSobre() {
             onCancel={() => {
               setCropBannerAberto(false);
               setCropBannerSrc(null);
-              setNovoBannerInicio(null);
             }}
           />,
           document.body
@@ -1678,34 +1853,48 @@ export default function EditarSobre() {
               className="homepagePreviewDialog vertical gap15"
               role="dialog"
               aria-modal="true"
-              aria-label="Pré-visualização da página inicial"
+              aria-labelledby="homepagePreviewTitle"
             >
-              <div className="horizontal alignCenter spaceBetween">
-                <h2>Pré-visualização da página inicial</h2>
-                <div className="horizontal alignCenter gap10">
-                  <Switch
-                    options={["Antes", "Depois"]}
-                    value={modoPreviewBanner}
-                    onChange={setModoPreviewBanner}
-                    style="traced"
-                  />
+              <header className="homepagePreviewHeader">
+                <div className="homepagePreviewTitle">
+                  <h2 id="homepagePreviewTitle">Pré-visualização da página inicial</h2>
+                  <p>Compare a versão atual com as alterações do banner.</p>
+                </div>
+                <div className="homepagePreviewToolbar">
+                  <div className="homepagePreviewMode">
+                    <span>Versão</span>
+                    <Switch
+                      options={["Antes", "Depois"]}
+                      value={modoPreviewBanner}
+                      onChange={setModoPreviewBanner}
+                      style="traced"
+                    />
+                  </div>
                   <button
+                    ref={previewCloseRef}
                     type="button"
                     className="homepagePreviewClose"
                     onClick={() => setPreviewBannerAberto(false)}
                     aria-label="Fechar pré-visualização"
+                    title="Fechar"
                   >
-                    ×
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                      <path d="m18 6-12 12M6 6l12 12" />
+                    </svg>
                   </button>
                 </div>
+              </header>
+
+              <div className="homepagePreviewFrame">
+                <iframe
+                  ref={iframePreviewRef}
+                  className="homepagePreviewIframe"
+                  src="/?bannerPreview=1"
+                  title="Prévia ao vivo da página inicial"
+                  onLoad={enviarBannerParaPreview}
+                />
               </div>
-              <iframe
-                ref={iframePreviewRef}
-                className="homepagePreviewIframe"
-                src="/?bannerPreview=1"
-                title="Página inicial"
-                onLoad={enviarBannerParaPreview}
-              />
+
             </section>
           </div>,
           document.body

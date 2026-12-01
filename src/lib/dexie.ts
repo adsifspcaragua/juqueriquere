@@ -60,7 +60,6 @@ export interface SobreDB {
 
   descricao: string;
   descricao_banner_inicio?: string | null;
-  area: string;
 
   acessibilidade_titulo: string;
   acessibilidade_descricao: string;

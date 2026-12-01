@@ -5,6 +5,273 @@
     }
 }
 
+.adminLinksMain{
+    min-width: 0;
+}
+
+.adminLinksPageHeading{
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.adminLinksPageHeading h1{
+    margin: 0;
+}
+
+.adminLinksPageHeading p{
+    max-width: 620px;
+    color: rgba(255, 255, 255, .9);
+    line-height: 1.5;
+}
+
+.adminLinksFeedback{
+    padding: 14px 18px;
+    border-left: 4px solid transparent;
+}
+
+.adminLinksFeedback p{
+    margin: 0;
+    line-height: 1.5;
+}
+
+.adminLinksFeedbackSuccess{
+    border-left-color: #16835f;
+    background: rgba(203, 255, 241, .92);
+}
+
+.adminLinksFeedbackError{
+    border-left-color: #b42318;
+    background: #fff1f0;
+}
+
+.adminLinksEmptyState{
+    padding: 24px;
+    border: 1px dashed rgba(0, 138, 102, .35);
+    text-align: center;
+}
+
+.adminLinksEmptyState p{
+    margin: 0;
+}
+
+.adminLinksForm{
+    gap: 22px !important;
+    padding: 24px;
+}
+
+.adminLinksFormHeader{
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgba(0, 138, 102, .18);
+}
+
+.adminLinksFormHeader h2{
+    margin: 0 0 5px;
+    font-size: 19px;
+}
+
+.adminLinksFormHeader p{
+    margin: 0;
+    color: #4f625b;
+    line-height: 1.5;
+}
+
+.adminLinksFieldGrid{
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.adminLinksField{
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid rgba(0, 138, 102, .16);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .48);
+}
+
+.adminLinksField label{
+    font-size: 15px;
+}
+
+.adminLinksFieldTitle{
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.adminLinksFieldTitle > svg{
+    flex: 0 0 auto;
+    width: 21px;
+    height: 21px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+}
+
+.adminLinksIconInstagram{
+    color: #a23ca8;
+}
+
+.adminLinksIconWhatsapp{
+    color: #16835f;
+}
+
+.adminLinksIconEmail{
+    color: #3069a6;
+}
+
+.adminLinksIconInstagram .adminLinksIconDot{
+    fill: currentColor;
+    stroke: none;
+}
+
+.adminLinksField p{
+    min-height: 36px;
+    margin: 0;
+    color: #4f625b;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.adminLinksField input{
+    min-height: 46px;
+    border-color: rgba(0, 138, 102, .35);
+    background: rgba(255, 255, 255, .86);
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.adminLinksField input:focus{
+    outline: 3px solid rgba(0, 138, 102, .15);
+    outline-offset: 1px;
+    border: 1px solid var(--verdeEscuro);
+    box-shadow: 0 0 0 1px var(--verdeEscuro);
+}
+
+.adminLinksInputRow{
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    min-width: 0;
+}
+
+.adminLinksInputRow > input{
+    flex: 1;
+    min-width: 0;
+}
+
+.adminLinksCopyButton{
+    position: relative;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: auto !important;
+    height: auto;
+    min-width: 90px;
+    min-height: 44px;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--verdeEscuro);
+    color: #fff;
+    font-family: Inter, Arial, Helvetica, sans-serif;
+    font-size: 12px;
+    cursor: pointer;
+    transition: filter .15s ease, background-color .15s ease;
+}
+
+.adminLinksCopyButton > svg{
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2;
+}
+
+.adminLinksCopyButton:not(:disabled):hover{
+    filter: brightness(.9);
+}
+
+.adminLinksCopyButton.isCopied{
+    background: #006b4f;
+}
+
+.adminLinksCopyButton.hasCopyError{
+    background: #b42318;
+}
+
+.adminLinksCopyButton:disabled{
+    cursor: wait;
+    opacity: .8;
+}
+
+.adminLinksCopyButton:focus-visible{
+    outline: 3px solid var(--verdeEscuro);
+    outline-offset: 2px;
+}
+
+.adminLinksFieldWide{
+    grid-column: 1 / -1;
+}
+
+.adminLinksFormActions{
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 16px;
+    border-top: 1px solid rgba(0, 138, 102, .18);
+}
+
+.adminLinksSaveButton{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: auto !important;
+    min-width: 190px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--verdeEscuro);
+    color: #fff;
+    font-family: Inter, Arial, Helvetica, sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+
+.adminLinksSaveButton > img{
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+}
+
+.adminLinksSaveButton:not(:disabled):hover{
+    transform: translateY(-2px);
+    background: #006f52;
+    box-shadow: 0 5px 12px rgba(0, 0, 0, .16);
+}
+
+.adminLinksSaveButton:focus-visible{
+    outline: 3px solid var(--verdeEscuro);
+    outline-offset: 3px;
+}
+
+.adminLinksSaveButton:disabled{
+    cursor: wait;
+    opacity: .7;
+}
+
 .userCard{
     a, .btn{
         width: 100%;
@@ -12,6 +279,192 @@
     }
     height: fit-content;
 }
+
+.adminSummaryGrid{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+    grid-auto-rows: 1fr;
+    gap: 15px;
+    align-content: start;
+    align-items: stretch;
+}
+
+.adminSummaryGroups{
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.adminSummaryGridDetailed{
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    gap: 20px;
+}
+
+.adminSummaryCardLink{
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+}
+
+.adminSummaryCardLink:focus-visible{
+    outline: 3px solid var(--verdeEscuro);
+    outline-offset: 3px;
+}
+
+.adminSummaryCard{
+    position: relative;
+    height: 100%;
+    min-height: 180px;
+    justify-content: center;
+    transition: transform .15s ease, box-shadow .15s ease;
+
+    h2{
+        font-size: 18px;
+    }
+
+    > p:last-child{
+        color: #4f625b;
+        font-size: 14px;
+    }
+}
+
+.adminSummaryCardDetailed{
+    min-height: 320px;
+    padding: 24px;
+    justify-content: flex-start;
+}
+
+.adminSummaryCardHeading{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+
+    > img{
+        flex: 0 0 auto;
+        width: 24px;
+        height: 24px;
+        object-fit: contain;
+    }
+}
+
+.adminSummaryCard:hover{
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, .14);
+}
+
+.adminSummaryCount{
+    color: var(--verdeEscuro);
+    font-size: 32px;
+    font-weight: 800;
+}
+
+.adminSummaryCard > .adminSummaryDetail{
+    color: #355a4d;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.adminSummaryCard > .adminSummaryParkDescription{
+    display: -webkit-box;
+    overflow: hidden;
+    color: #4f625b;
+    font-size: 12px;
+    font-weight: 400;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.adminSummaryContacts{
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.adminSummaryContactRow{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px;
+    border: 1px solid rgba(0, 138, 102, .16);
+    border-radius: 10px;
+    background: rgba(0, 138, 102, .05);
+}
+
+.adminSummaryContactValue{
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    font-family: Inter, Arial, Helvetica, sans-serif;
+
+    > span:first-child{
+        color: var(--verdeEscuro);
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    > span:last-child{
+        overflow: hidden;
+        color: #4f625b;
+        font-size: 13px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+.adminSummaryCopyButton{
+    position: relative;
+    z-index: 2;
+    flex: 0 0 auto;
+    width: auto !important;
+    height: auto;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: var(--verdeEscuro);
+    color: #fff;
+    font-family: Inter, Arial, Helvetica, sans-serif;
+    font-size: 12px;
+
+    > svg{
+        width: 16px;
+        height: 16px;
+        flex: 0 0 auto;
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 2;
+    }
+}
+
+.adminSummaryCopyButton:hover{
+    filter: brightness(.9);
+}
+
+.adminSummaryCopyButton.isCopied{
+    background: #006b4f;
+}
+
+.adminSummaryCopyButton.hasCopyError{
+    background: #b42318;
+}
+
+.adminSummaryCopyButton:disabled{
+    cursor: wait;
+    opacity: .8;
+}
+
+.adminSummaryCopyButton:focus-visible{
+    outline: 3px solid var(--verdeEscuro);
+    outline-offset: 2px;
+}
+
 .userListCard{
     background-color: var(--verdeEscuroTransparente);
     border-radius: 10px;
@@ -87,6 +540,321 @@ button{
     cursor: pointer;
 }
 
+.imageUploadHeader{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+}
+
+.imageUploadSummary{
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.imageUploadSummary > span{
+    color: var(--verdeEscuro);
+    font-family: Inter, Arial, Helvetica, sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.imageUploadSummary > p{
+    margin: 0;
+    color: var(--texto);
+    font-size: 13px;
+}
+
+.imageUploadAddButton{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: auto;
+    flex-shrink: 0;
+    height: auto;
+    min-height: 36px;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--verdeEscuro);
+    color: #fff;
+    font-family: Inter, Arial, Helvetica, sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color .15s ease, transform .15s ease;
+}
+
+.imageUploadAddButton > img{
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+}
+
+.imageUploadAddButton:not(:disabled):hover{
+    background: #006f52;
+    transform: translateY(-1px);
+}
+
+.imageUploadAddButton:focus-visible{
+    outline: 3px solid var(--verdeEscuro);
+    outline-offset: 3px;
+}
+
+.imageUploadAddButton:disabled{
+    cursor: not-allowed;
+    opacity: .65;
+}
+
+.sobreDescricaoGaleriaGrid{
+    display: grid;
+    grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+    align-items: stretch;
+    gap: 28px;
+}
+
+.sobreDescricaoGaleriaGrid > *{
+    min-width: 0;
+}
+
+.sobreDescricaoColumn{
+    min-height: 100%;
+}
+
+.sobreDescricaoField{
+    flex: 1;
+    min-height: 0;
+}
+
+.sobreDescricaoTextarea{
+    flex: 1;
+    width: 100%;
+    min-height: 220px;
+}
+
+.sobreGaleriaPendingImage{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--verdeEscuroTransparente);
+    border-radius: 10px;
+    background: rgba(0, 138, 102, .05);
+}
+
+.sobreGaleriaPendingImage > span{
+    min-width: 0;
+    overflow: hidden;
+    color: var(--texto);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sobreGaleriaPendingImage > .imageUploadAddButton{
+    flex-shrink: 0;
+}
+
+.sobreAdminTwoColumnGrid{
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.sobreAdminPanel{
+    min-width: 0;
+    padding: 20px;
+    border: 1px solid rgba(0, 138, 102, .16);
+    border-radius: 14px;
+    background: rgba(203, 255, 241, .24);
+}
+
+.sobreAdminSectionHeader,
+.sobreAdminSectionHeading{
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.sobreAdminSectionHeader{
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+}
+
+.sobreAdminSectionHeader h2,
+.sobreAdminSectionHeading h2{
+    margin: 0;
+}
+
+.sobreAdminSectionHeader p,
+.sobreAdminSectionHeading p{
+    margin: 4px 0 0;
+    color: var(--texto);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.sobreAdminAddSpaceButton{
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    width: auto;
+    min-height: 40px;
+    padding: 9px 14px;
+    border-radius: 9px;
+    transition: transform .15s ease, background-color .15s ease;
+}
+
+.sobreAdminAddSpaceButton > img{
+    width: 17px;
+    height: 17px;
+    object-fit: contain;
+}
+
+.sobreAdminAddSpaceButton:not(:disabled):hover{
+    transform: translateY(-1px);
+    background-color: #006f52;
+}
+
+.sobreAdminAddSpaceButton:focus-visible,
+.sobreAdminFormActions button:focus-visible{
+    outline: 3px solid var(--verdeEscuro);
+    outline-offset: 3px;
+}
+
+.sobreAdminPanelInner{
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid rgba(0, 138, 102, .12);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .52);
+}
+
+.sobreAdminFillField{
+    flex: 1;
+    min-height: 0;
+}
+
+.sobreAdminFillTextarea{
+    flex: 1;
+    min-height: 220px;
+}
+
+.sobreAdminPanelInner h3{
+    margin: 0;
+    color: var(--verdeEscuro);
+    font-size: 16px;
+}
+
+.sobreAdminEmptyState{
+    margin: 0;
+    padding: 22px;
+    border: 1px dashed rgba(0, 138, 102, .35);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .35);
+    color: var(--texto);
+    text-align: center;
+}
+
+.sobreAdminFormActions{
+    position: sticky;
+    top: 110px;
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: -20px -20px -15px;
+    padding: 12px 20px;
+    border-radius: 20px 20px 12px 12px;
+    background: var(--verdeClaro);
+    box-shadow: 0 6px 14px rgba(0, 0, 0, .1);
+}
+
+.sobreAdminFormActions h2{
+    min-width: 0;
+    margin: 0;
+    color: var(--verdeEscuro);
+    font-size: clamp(16px, 2vw, 20px);
+    line-height: 1.25;
+}
+
+.sobreAdminFormActions button{
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: auto;
+    min-width: 190px;
+    min-height: 44px;
+    border-radius: 10px;
+    transition: transform .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+
+.sobreAdminFormActions button img{
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+}
+
+.sobreAdminFormActions button:not(:disabled):hover{
+    transform: translateY(-2px);
+    background-color: #006f52;
+    box-shadow: 0 5px 12px rgba(0, 0, 0, .16);
+}
+
+.sobreAdminAddSpaceButton:disabled,
+.sobreAdminFormActions button:disabled{
+    cursor: not-allowed;
+    opacity: .65;
+}
+
+.sobreAdminEmptyState,
+.sobreAdminAddSpaceButton,
+.sobreAdminFormActions button{
+    font-family: Inter, Arial, Helvetica, sans-serif;
+}
+
+.routeFileUpload{
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border: 1px dashed var(--verdeEscuro);
+    border-radius: 10px;
+    background: var(--verdeEscuroTransparente);
+}
+
+.routeSectionLabel{
+    font-size: 16px;
+}
+
+.imageUploadSection{
+    border-top: 1px solid var(--verdeEscuro);
+    padding-top: 15px;
+}
+
+.routeFileStatus{
+    margin: 0;
+    color: var(--texto);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.routeFileStatus.isNew{
+    color: var(--verdeEscuro);
+    font-weight: 600;
+}
+
 .uploadPreview{
     width: 100%;
 
@@ -98,11 +866,244 @@ button{
     }
 }
 
-.bannerInicioPreview img{
+.bannerInicioPreview{
+    position: relative;
+    overflow: hidden;
+    border-radius: 10px;
+}
+
+.bannerInicioPreview > img{
     display: block;
     width: 100%;
     max-height: 360px;
     aspect-ratio: 16/7;
+}
+
+.bannerInicioEditorGrid{
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+    align-items: stretch;
+    gap: 24px;
+}
+
+.bannerInicioImageColumn,
+.bannerInicioTextColumn{
+    min-width: 0;
+}
+
+.bannerInicioTextColumn{
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.bannerInicioTextareaGroup{
+    flex: 1;
+}
+
+.bannerInicioTextarea{
+    flex: 1;
+    width: 100%;
+    min-height: 180px;
+}
+
+.bannerInicioActions{
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: auto;
+}
+
+.bannerInicioActions button{
+    width: 100%;
+    min-width: 0;
+    white-space: normal;
+}
+
+.bannerInicioActions .bannerInicioActionButton{
+    justify-content: center;
+    min-height: 46px;
+    gap: 8px;
+    border-radius: 10px;
+    transition: transform .16s ease, box-shadow .16s ease, background-color .16s ease, color .16s ease;
+}
+
+.bannerInicioActionIcon{
+    flex: 0 0 20px;
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
+}
+
+.bannerInicioActions .btn-light .bannerInicioActionIcon{
+    filter: brightness(0) saturate(100%) invert(32%) sepia(94%) saturate(1155%) hue-rotate(118deg) brightness(91%) contrast(102%);
+}
+
+.bannerInicioActions .bannerInicioActionButton:not(:disabled):hover{
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px rgba(0, 0, 0, .18);
+}
+
+.bannerInicioActions .btn-light:not(:disabled):hover{
+    background-color: var(--verdeEscuro);
+    color: #fff;
+}
+
+.bannerInicioActions .btn-light:not(:disabled):hover .bannerInicioActionIcon{
+    filter: brightness(0) invert(1);
+}
+
+.bannerInicioActions .btnPrimary:not(:disabled):hover{
+    background-color: #006f52;
+}
+
+.bannerInicioActions .bannerInicioActionButton:focus-visible{
+    outline: 3px solid var(--verdeEscuro);
+    outline-offset: 3px;
+}
+
+.bannerInicioActions .bannerInicioActionButton:disabled{
+    cursor: not-allowed;
+    opacity: .65;
+}
+
+.bannerInicioControls{
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 2;
+    display: flex;
+    gap: 8px;
+}
+
+.bannerInicioControlButton{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 9px;
+    border: 1px solid rgba(255, 255, 255, .8);
+    border-radius: 10px;
+    background: var(--verdeEscuro);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .24);
+    cursor: pointer;
+    transition: transform .15s ease, background-color .15s ease;
+}
+
+.bannerInicioControlButton.isDanger{
+    background: #c53030;
+}
+
+.bannerInicioControls .bannerInicioControlButton > img{
+    width: 20px;
+    height: 20px;
+    max-height: none;
+    aspect-ratio: auto;
+    object-fit: contain;
+    border: 0;
+    border-radius: 0;
+    filter: brightness(0) invert(1);
+}
+
+.bannerInicioControlButton:not(:disabled):hover{
+    transform: translateY(-2px);
+    background: #006f52;
+}
+
+.bannerInicioControlButton.isDanger:not(:disabled):hover{
+    background: #a82020;
+}
+
+.bannerInicioControlButton:focus-visible{
+    outline: 3px solid var(--verdeEscuro);
+    outline-offset: 3px;
+}
+
+.bannerInicioControlButton:disabled{
+    cursor: not-allowed;
+    opacity: .65;
+}
+
+@media (max-width: 850px){
+    .bannerInicioEditorGrid{
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sobreDescricaoGaleriaGrid{
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sobreAdminTwoColumnGrid{
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sobreAdminSectionHeader{
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .sobreAdminFormActions{
+        top: 12px;
+    }
+}
+
+@media (max-width: 520px){
+    .bannerInicioActions{
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 600px){
+    .adminLinksForm{
+        padding: 18px;
+    }
+
+    .adminLinksFieldGrid{
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .adminLinksFieldWide{
+        grid-column: auto;
+    }
+
+    .adminLinksField p{
+        min-height: 0;
+    }
+
+    .adminLinksSaveButton{
+        width: 100% !important;
+    }
+
+    .sobreAdminPanel{
+        padding: 16px;
+    }
+
+    .sobreAdminFormActions{
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .sobreAdminAddSpaceButton,
+    .sobreAdminFormActions button{
+        width: 100%;
+    }
+
+    .sobreGaleriaPendingImage{
+        align-items: stretch;
+        flex-direction: column;
+    }
+}
+
+@media (prefers-reduced-motion: reduce){
+    .adminLinksSaveButton,
+    .bannerInicioControlButton,
+    .bannerInicioActions .bannerInicioActionButton,
+    .homepagePreviewClose,
+    .sobreAdminAddSpaceButton,
+    .sobreAdminFormActions button{
+        transition: none;
+    }
 }
 
 .homepagePreviewOverlay{
@@ -112,39 +1113,123 @@ button{
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 24px;
+    padding: clamp(8px, 2vw, 24px);
     background: rgba(0, 0, 0, 0.78);
     backdrop-filter: blur(5px);
 }
 
 .homepagePreviewDialog{
+    display: flex;
+    flex-direction: column;
     width: min(1440px, 96vw);
-    max-height: 94dvh;
-    padding: 20px;
-    border-radius: 16px;
-    background: var(--verdeClaro);
+    height: min(82dvh, 900px);
+    max-height: calc(100dvh - 32px);
+    padding: 22px;
+    border: 1px solid rgba(0, 0, 0, .1);
+    border-radius: 20px;
+    background: #f7faf8;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .4);
     overflow: hidden;
 }
 
-.homepagePreviewDialog h2{
-    margin: 0;
+.homepagePreviewHeader{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 16px 18px 16px 26px;
+    border-radius: 100px;
+    background: var(--verdeEscuro);
+    color: #fff;
+    font-family: Inter, Arial, Helvetica, sans-serif;
 }
 
-.homepagePreviewIframe{
-    width: 100%;
-    height: min(78dvh, 900px);
-    border: 0;
-    border-radius: 10px;
-    background: #fff;
+.homepagePreviewTitle{
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.homepagePreviewTitle h2{
+    margin: 0;
+    color: #fff;
+    font-family: Inter, Arial, Helvetica, sans-serif;
+    font-size: 21px;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.homepagePreviewTitle p{
+    margin: 0;
+    color: rgba(255, 255, 255, .86);
+    font-family: Inter, Arial, Helvetica, sans-serif;
+    font-size: 13px;
+}
+
+.homepagePreviewToolbar{
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 12px;
+}
+
+.homepagePreviewMode{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.homepagePreviewMode > span{
+    color: #fff;
+    font-family: Inter, Arial, Helvetica, sans-serif;
+    font-size: 13px;
+    font-weight: 700;
 }
 
 .homepagePreviewClose{
-    width: 40px;
-    height: 40px;
-    padding: 0;
-    border-radius: 50%;
-    font-size: 28px;
-    line-height: 1;
+    display: grid;
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+    padding: 10px;
+    place-items: center;
+    border-radius: 12px;
+    transition: transform .16s ease, background-color .16s ease;
+}
+
+.homepagePreviewClose svg{
+    width: 20px;
+    height: 20px;
+}
+
+.homepagePreviewClose:hover{
+    transform: translateY(-1px);
+    background-color: rgba(255, 255, 255, .16);
+}
+
+.homepagePreviewClose:focus-visible{
+    outline: 3px solid #fff;
+    outline-offset: 3px;
+}
+
+.homepagePreviewFrame{
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    border: 1px solid #d5dfd9;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 4px 16px rgba(16, 33, 24, .12);
+}
+
+.homepagePreviewIframe{
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    border: 0;
+    background: #fff;
 }
 
 @media (max-width: 600px){
@@ -163,18 +1248,33 @@ button{
 
     .homepagePreviewDialog{
         width: 100%;
-        max-height: 96dvh;
-        padding: 12px;
+        height: 86dvh;
+        max-height: none;
+        padding: 14px;
+        gap: 12px;
     }
 
-    .homepagePreviewIframe{
-        height: 82dvh;
-    }
-
-    .homepagePreviewDialog > .horizontal{
+    .homepagePreviewHeader{
         align-items: flex-start;
         flex-direction: column;
+        gap: 12px;
     }
+
+    .homepagePreviewTitle h2{
+        font-size: 18px;
+    }
+
+    .homepagePreviewToolbar{
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .homepagePreviewMode{
+        flex: 1;
+        min-width: 0;
+        justify-content: space-between;
+    }
+
 }
 
 .adminCard{
@@ -187,6 +1287,71 @@ button{
 #adminPontosCard{background-image: url(../../assets/img/adminPontoBg.webp);}
 #adminSobreCard{background-image: url(../../assets/img/adminSobreBg.webp);}
 #adminUserCard{background-image: url(../../assets/img/adminUsersBg.webp);}
+
+.editFormActions{
+    position: sticky;
+    top: 10px;
+    z-index: 1100;
+    display: flex;
+    gap: 12px;
+    padding: 10px;
+    border: 1px solid rgba(0, 138, 102, .2);
+    border-radius: 12px;
+    background: rgba(203, 255, 241, .96);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, .14);
+    backdrop-filter: blur(8px);
+}
+
+.editFormActions > button{
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    justify-content: center;
+    border-radius: 10px;
+    font-size: 14px;
+    transition: transform .16s ease, box-shadow .16s ease, background-color .16s ease;
+}
+
+.editFormActions > button img{
+    width: 18px;
+    height: 18px;
+    flex: 0 0 auto;
+    object-fit: contain;
+}
+
+.editFormActions > button:not(:disabled):hover{
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, .18);
+}
+
+.editFormActions > button:not(.btn-red):not(:disabled):hover{
+    background-color: #006b4f;
+}
+
+.editFormActions > button.btn-red:not(:disabled):hover{
+    background-color: #c53030;
+}
+
+.editFormActions > button:disabled{
+    cursor: not-allowed;
+    opacity: .7;
+}
+
+@media (prefers-reduced-motion: reduce){
+    .editFormActions > button{
+        transition: none;
+    }
+}
+
+.editFormDeleteModal{
+    z-index: 1200;
+}
+
+@media (width > 850px){
+    .editFormActions{
+        top: 110px;
+    }
+}
 
 .seloTrilha{
     background-color: var(--verdeEscuro);
@@ -432,7 +1597,4 @@ form{
         margin-top: -50px;
     }
 
-    #sobreAdminGaleriaLeft{
-        min-width: unset;
-    }
 }

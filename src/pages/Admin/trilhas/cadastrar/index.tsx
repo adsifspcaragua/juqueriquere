@@ -3,6 +3,7 @@ import { createRecord } from "../../../../lib/services/crud.ts";
 import { db, type TrilhaDB } from "../../../../lib/dexie.ts";
 
 import SimpleButton from "../../../../components/ui/buttons/SimpleButton.tsx";
+import { icons } from "../../../../components/ui/icons";
 import DraggableCarousel from "../../../../components/ui/DraggableCarousel.tsx";
 import AutoResizeTextarea from "../../../../utils/AutoResizeTextarea.tsx";
 import Map from "../../../../components/ui/Map/Map.tsx";
@@ -14,6 +15,8 @@ import ProtectedRoute from "../../../../components/Protected.tsx";
 
 export default function CadastrarTrilha() {
     const formRef = useRef<HTMLFormElement>(null);
+    const rotaInputRef = useRef<HTMLInputElement>(null);
+    const imagensInputRef = useRef<HTMLInputElement>(null);
 
     const [imagensSelecionadas, setImagensSelecionadas] = useState<File[]>([]);
     const [previewUrls, setPreviewUrls] = useState<string[]>([]);
@@ -228,12 +231,34 @@ export default function CadastrarTrilha() {
                             </div>
                         </div>
                         <div className="vertical gap15">
-                            <div className="vertical gap5" style={{ background: "#f0f8ff", padding: "10px", borderRadius: "8px", border: "1px dashed #ccc" }}>
-                                <label>Arquivo de Rota (KML):</label>
-                                <input type="file" accept=".kml" onChange={handleKmlChange} disabled={carregando} />
+                            <div className="routeFileUpload">
+                                <div className="imageUploadHeader">
+                                    <div className="imageUploadSummary">
+                                        <span>Arquivo de rota (KML)</span>
+                                        <p>Selecione um arquivo para carregar a rota.</p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        className="imageUploadAddButton"
+                                        onClick={() => rotaInputRef.current?.click()}
+                                        disabled={carregando}
+                                        aria-label="Selecionar arquivo KML da rota"
+                                    >
+                                        <img src={icons.dark.PlusDark} alt="" />
+                                        Selecionar KML
+                                    </button>
+                                    <input
+                                        ref={rotaInputRef}
+                                        type="file"
+                                        accept=".kml"
+                                        onChange={handleKmlChange}
+                                        disabled={carregando}
+                                        hidden
+                                    />
+                                </div>
                                 {nomeArquivoKml && (
-                                    <p style={{ fontSize: "0.9rem", color: "green", margin: 0 }}>
-                                     {nomeArquivoKml} carregado ({geojsonTrilha?.features?.length || 0} linha(s) encontrada(s)).
+                                    <p className="routeFileStatus isNew">
+                                        {nomeArquivoKml} carregado ({geojsonTrilha?.features?.length || 0} linha(s) encontrada(s)).
                                     </p>
                                 )}
                             </div>
@@ -255,15 +280,35 @@ export default function CadastrarTrilha() {
                                 </div>
                             )}
                             <div className="vertical gap15">
-                                <div className="vertical gap5" id="file">
-                                    <label>Imagens da Trilha:</label>
-                                    <input type="file" accept="image/*" multiple onChange={handleFileChange} disabled={carregando} />
+                                <div className="imageUploadHeader">
+                                    <div className="imageUploadSummary">
+                                        <span>Imagens da trilha</span>
+                                        <p>
+                                            {imagensSelecionadas.length} {imagensSelecionadas.length === 1 ? "imagem selecionada" : "imagens selecionadas"}
+                                        </p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        className="imageUploadAddButton"
+                                        onClick={() => imagensInputRef.current?.click()}
+                                        disabled={carregando}
+                                        aria-label="Adicionar imagens à trilha"
+                                    >
+                                        <img src={icons.dark.PlusDark} alt="" />
+                                        Adicionar
+                                    </button>
+                                    <input
+                                        ref={imagensInputRef}
+                                        type="file"
+                                        accept="image/*"
+                                        multiple
+                                        onChange={handleFileChange}
+                                        disabled={carregando}
+                                        hidden
+                                    />
                                 </div>
                                 {imagensSelecionadas.length > 0 && (
                                     <div className="vertical gap5">
-                                        <p>
-                                            <strong>{imagensSelecionadas.length} imagem(ns) selecionada(s):</strong>
-                                        </p>
                                         <DraggableCarousel
                                             items={imagensSelecionadas.map((file, idx) => (
                                                 <div key={idx} className="uploadPreview vertical gap5 carrosselCard">
