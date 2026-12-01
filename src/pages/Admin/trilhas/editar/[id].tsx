@@ -12,7 +12,6 @@ import ImageEditCarousel, {
 } from "../../../../components/ui/ImageEditCarousel";
 import AutoResizeTextarea from "../../../../utils/AutoResizeTextarea.tsx";
 import Map from "../../../../components/ui/Map/Map.tsx";
-import ImageDropzone from "../../../../components/ui/ImageDropzone.tsx";
 
 import { convertToWebP, fileToBase64 } from "../../../../utils/imageConverter.ts";
 import { convertKmlToGeoJson } from "../../../../utils/kmlConverter.ts";
@@ -554,7 +553,10 @@ export default function EditarTrilha() {
                                         type="file"
                                         accept="image/*"
                                         multiple
-                                        onChange={handleFileChange}
+                                        onChange={(event) => {
+                                            void handleFiles(Array.from(event.target.files ?? []));
+                                            event.target.value = "";
+                                        }}
                                         disabled={carregando}
                                         hidden
                                     />

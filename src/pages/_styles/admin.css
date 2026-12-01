@@ -371,12 +371,14 @@
 
 .adminSummaryCard > .adminSummaryParkDescription{
     display: -webkit-box;
+    display: box;
     overflow: hidden;
     color: #4f625b;
     font-size: 12px;
     font-weight: 400;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
+    line-clamp: 2;
 }
 
 .adminSummaryContacts{

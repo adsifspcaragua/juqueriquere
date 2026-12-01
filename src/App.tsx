@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect } from "react";
 import { BrowserRouter as Router, useLocation, useRoutes } from "react-router-dom";
 import routes from "~react-pages";
 import { sincronizarImagens, sincronizarTrilhas, sincronizarPontos } from "./lib/services/sync.ts";

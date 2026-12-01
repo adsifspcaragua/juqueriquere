@@ -442,7 +442,12 @@ export default function EditarSobre() {
       setCropBannerAberto(true);
     };
     reader.readAsDataURL(arquivo);
-    event.target.value = "";
+  }
+
+  function selecionarBannerInicio(event: React.ChangeEvent<HTMLInputElement>) {
+    const arquivo = event.currentTarget.files?.[0];
+    if (arquivo) selecionarArquivoBanner(arquivo);
+    event.currentTarget.value = "";
   }
 
   async function editarRecorteBanner() {
@@ -462,7 +467,7 @@ export default function EditarSobre() {
     }
   }
 
-  function concluirRecorteBanner(croppedBlob: Blob) {
+  function concluirRecoteBanner(croppedBlob: Blob) {
     setCropBannerAberto(false);
     setCropBannerSrc(null);
     setNovoBannerInicio(croppedBlob);
@@ -1455,13 +1460,19 @@ export default function EditarSobre() {
                             : { scale: 1.015, y: -3 }
                         }
                         transition={{ type: "spring", stiffness: 360, damping: 28 }}
-                        className={`espacoCard espacoAdminCard${arrastandoEspacoId === espaco.id ? " isDragging" : ""}`}
+                        className={`espacoCard espacoAdminCard${arrastandoEspacoId === espaco.id ? " isDragging" : ""}${alvoArrasteEspacoId === espaco.id ? " isDragTarget" : ""}`}
                         style={{
                           backgroundImage: `url("${imagensEspacos[espaco.id] || imgNotFound}")`,
                         }}
+                        onDragEnter={(event) => {
+                          event.preventDefault();
+                          if (arrastandoEspacoId !== null) setAlvoArrasteEspacoId(espaco.id);
+                        }}
+                        onDragLeave={() => setAlvoArrasteEspacoId(null)}
                         onDragOver={(event) => {
                           event.preventDefault();
                           event.dataTransfer.dropEffect = "move";
+                          if (arrastandoEspacoId !== null) setAlvoArrasteEspacoId(espaco.id);
                         }}
                         onDrop={(event) => finalizarArrasteEspaco(event, espaco.id)}
                       >
@@ -1470,7 +1481,10 @@ export default function EditarSobre() {
                           className="espacoAdminDragHandle"
                           draggable={!salvandoOrdemEspacos}
                           onDragStart={(event) => iniciarArrasteEspaco(event, espaco.id)}
-                          onDragEnd={() => setArrastandoEspacoId(null)}
+                          onDragEnd={() => {
+                            setArrastandoEspacoId(null);
+                            setAlvoArrasteEspacoId(null);
+                          }}
                           onKeyDown={(event) => {
                             if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
                               event.preventDefault();
@@ -1830,7 +1844,7 @@ export default function EditarSobre() {
             title="Ajustar banner da página inicial"
             aspectRatio="wide"
             size={560}
-            onCropComplete={concluirRecorteBanner}
+            onCropComplete={concluirRecoteBanner}
             onCancel={() => {
               setCropBannerAberto(false);
               setCropBannerSrc(null);

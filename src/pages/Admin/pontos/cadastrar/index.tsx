@@ -11,7 +11,6 @@ import DraggableCarousel from "../../../../components/ui/DraggableCarousel.tsx";
 import AutoResizeTextarea from "../../../../utils/AutoResizeTextarea.tsx";
 import Map from "../../../../components/ui/Map/Map.tsx";
 import ProtectedRoute from "../../../../components/Protected.tsx";
-import ImageDropzone from "../../../../components/ui/ImageDropzone.tsx";
 
 import "../../../_styles/ponto.css";
 
@@ -144,6 +143,16 @@ export default function CadastrarPontoInteresse() {
         } finally {
             setCarregando(false);
         }
+    }
+
+    function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+        const files = Array.from(e.target.files ?? []);
+        if (files.length === 0) return;
+
+        const newUrls = files.map((file) => URL.createObjectURL(file));
+        setImagensSelecionadas((prev) => [...prev, ...files]);
+        setPreviewUrls((prev) => [...prev, ...newUrls]);
+        e.target.value = "";
     }
 
     const nomeTrilhaSelecionada = trilhas.find((t) => t.id === trilhaSelecionada)?.nome || "Nenhuma Trilha";
@@ -316,6 +325,7 @@ export default function CadastrarPontoInteresse() {
                                 type="file"
                                 accept="image/*"
                                 multiple
+                                onChange={handleFileChange}
                                 disabled={carregando}
                                 hidden
                             />

@@ -7,7 +7,6 @@ import { icons } from "../../../../components/ui/icons";
 import DraggableCarousel from "../../../../components/ui/DraggableCarousel.tsx";
 import AutoResizeTextarea from "../../../../utils/AutoResizeTextarea.tsx";
 import Map from "../../../../components/ui/Map/Map.tsx";
-import ImageDropzone from "../../../../components/ui/ImageDropzone.tsx";
 
 import { convertToWebP } from "../../../../utils/imageConverter.ts";
 import { convertKmlToGeoJson } from "../../../../utils/kmlConverter.ts";
@@ -67,6 +66,16 @@ export default function CadastrarTrilha() {
             setNomeArquivoKml(null);
             setGeojsonTrilha(null);
         }
+    }
+
+    function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+        const files = Array.from(e.target.files ?? []);
+        if (files.length === 0) return;
+
+        const newUrls = files.map((file) => URL.createObjectURL(file));
+        setImagensSelecionadas((prev) => [...prev, ...files]);
+        setPreviewUrls((prev) => [...prev, ...newUrls]);
+        e.target.value = "";
     }
 
     async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
