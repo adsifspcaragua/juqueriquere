@@ -23,6 +23,7 @@ import NativeCarousel from "../../../components/ui/DraggableCarousel";
 import ImageCropperModal from "../../../components/ui/ImageCropperModal";
 import Switch from "../../../components/ui/buttons/Switch";
 import { createPortal } from "react-dom";
+import ImageDropzone from "../../../components/ui/ImageDropzone.tsx";
 
 interface ImagemGaleriaDB {
   id: number;
@@ -58,6 +59,7 @@ export default function EditarSobre() {
   const [salvandoEspaco, setSalvandoEspaco] = useState(false);
   const [removendoEspaco, setRemovendoEspaco] = useState<number | null>(null);
   const [arrastandoEspacoId, setArrastandoEspacoId] = useState<number | null>(null);
+  const [alvoArrasteEspacoId, setAlvoArrasteEspacoId] = useState<number | null>(null);
   const [salvandoOrdemEspacos, setSalvandoOrdemEspacos] = useState(false);
   const imagemBlobUrlsRef = React.useRef(new Map<number, string>());
   const modalEspacoAberto = adicionandoEspaco || editandoEspaco !== null;
@@ -405,17 +407,13 @@ export default function EditarSobre() {
     }
   }
 
-  function selecionarBannerInicio(event: React.ChangeEvent<HTMLInputElement>) {
-    const arquivo = event.target.files?.[0];
-    if (!arquivo) return;
-
+  function selecionarArquivoBanner(arquivo: File) {
     const reader = new FileReader();
     reader.onload = () => {
       setCropBannerSrc(reader.result as string);
       setCropBannerAberto(true);
     };
     reader.readAsDataURL(arquivo);
-    event.target.value = "";
   }
 
   function concluirRecorteBanner(croppedBlob: Blob) {
@@ -541,10 +539,6 @@ export default function EditarSobre() {
   }
 
   // --- GALERIA ACTIONS ---
-  function selecionarImagemGaleria(e: React.ChangeEvent<HTMLInputElement>) {
-    setNovaImagemGaleria(e.target.files?.[0] || null);
-  }
-
   async function adicionarImagemGaleria() {
     if (!novaImagemGaleria) {
       alert("Selecione uma imagem para a galeria.");
@@ -627,8 +621,8 @@ export default function EditarSobre() {
     setImagemEdicao(null);
   }
 
-  function selecionarImagemEdicao(e: React.ChangeEvent<HTMLInputElement>) {
-    setImagemEdicao(e.target.files?.[0] || null);
+  function selecionarImagemEdicao(files: File[]) {
+    setImagemEdicao(files[0] || null);
   }
 
   async function salvarEdicaoEspaco() {
@@ -784,6 +778,7 @@ export default function EditarSobre() {
     event.dataTransfer.dropEffect = "move";
     const idArrastado = Number(event.dataTransfer.getData("text/plain"));
     setArrastandoEspacoId(null);
+    setAlvoArrasteEspacoId(null);
     if (Number.isFinite(idArrastado)) {
       void reordenarEspacos(idArrastado, idDestino);
     }
@@ -799,8 +794,8 @@ export default function EditarSobre() {
     setNovoEspaco((prev) => ({ ...prev, [campo]: valor }));
   }
 
-  function selecionarImagemEspaco(e: React.ChangeEvent<HTMLInputElement>) {
-    setNovoEspaco((prev) => ({ ...prev, imagem: e.target.files?.[0] || null }));
+  function selecionarImagemEspaco(files: File[]) {
+    setNovoEspaco((prev) => ({ ...prev, imagem: files[0] || null }));
   }
 
   async function adicionarEspaco() {
@@ -1134,12 +1129,13 @@ export default function EditarSobre() {
 
               <div className="vertical gap5">
                 <label htmlFor="bannerInicio">Selecionar imagem:</label>
-                <input
+                <ImageDropzone
                   id="bannerInicio"
-                  type="file"
-                  accept="image/*"
-                  onChange={selecionarBannerInicio}
+                  label="Arraste o novo banner aqui ou clique para selecionar"
                   disabled={salvando || salvandoBannerInicio}
+                  onFiles={(files) => {
+                    if (files[0]) selecionarArquivoBanner(files[0]);
+                  }}
                 />
               </div>
 
@@ -1199,12 +1195,11 @@ export default function EditarSobre() {
                 <h4>Adicionar imagem</h4>
                 <div className="vertical gap5">
                   <label htmlFor="imagemGaleria">Imagem:</label>
-                  <input
+                  <ImageDropzone
                     id="imagemGaleria"
-                    type="file"
-                    accept="image/*"
-                    onChange={selecionarImagemGaleria}
+                    label="Arraste uma imagem da galeria aqui ou clique para selecionar"
                     disabled={salvandoGaleria}
+                    onFiles={(files) => setNovaImagemGaleria(files[0] || null)}
                   />
                   {novaImagemGaleria && (
                     <p>
@@ -1298,22 +1293,35 @@ export default function EditarSobre() {
                           : { scale: 1.015, y: -3 }
                       }
                       transition={{ type: "spring", stiffness: 360, damping: 28 }}
-                      className={`espacoCard espacoAdminCard${arrastandoEspacoId === espaco.id ? " isDragging" : ""}`}
-                      style={{
-                        backgroundImage: `url("${imagensEspacos[espaco.id] || imgNotFound}")`,
+                      className={`espacoCard espacoAdminCard${arrastandoEspacoId === espaco.id ? " isDragging" : ""}${alvoArrasteEspacoId === espaco.id ? " isDragTarget" : ""}`}
+                      onDragEnter={(event) => {
+                        event.preventDefault();
+                        if (arrastandoEspacoId !== null) setAlvoArrasteEspacoId(espaco.id);
+                      }}
+                      onDragLeave={(event) => {
+                        if (!event.currentTarget.contains(event.relatedTarget as Node)) {
+                          setAlvoArrasteEspacoId(null);
+                        }
                       }}
                       onDragOver={(event) => {
                         event.preventDefault();
                         event.dataTransfer.dropEffect = "move";
+                        if (arrastandoEspacoId !== null) setAlvoArrasteEspacoId(espaco.id);
                       }}
-                      onDrop={(event) => finalizarArrasteEspaco(event, espaco.id)}
+                      onDrop={(event) => {
+                        setAlvoArrasteEspacoId(null);
+                        finalizarArrasteEspaco(event, espaco.id);
+                      }}
                     >
                       <button
                         type="button"
                         className="espacoAdminDragHandle"
                         draggable={!salvandoOrdemEspacos}
                         onDragStart={(event) => iniciarArrasteEspaco(event, espaco.id)}
-                        onDragEnd={() => setArrastandoEspacoId(null)}
+                        onDragEnd={() => {
+                          setArrastandoEspacoId(null);
+                          setAlvoArrasteEspacoId(null);
+                        }}
                         onKeyDown={(event) => {
                           if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
                             event.preventDefault();
@@ -1378,7 +1386,8 @@ export default function EditarSobre() {
               </div>
             ) : (
               <p>Nenhum espaço cadastrado ainda.</p>
-            )}
+            )
+            }
           </div>
 
           <div className="linhaHorizontalDark"></div>
@@ -1539,11 +1548,11 @@ export default function EditarSobre() {
               </div>
               <div className="vertical gap5">
                 <label>Imagem:</label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={selecionarImagemEspaco}
+                <ImageDropzone
+                  id="imagemNovoEspaco"
+                  label="Arraste a imagem do espaço aqui ou clique para selecionar"
                   disabled={salvandoEspaco}
+                  onFiles={selecionarImagemEspaco}
                 />
               </div>
               <div className="horizontal gap10 spaceEnd">
@@ -1619,11 +1628,11 @@ export default function EditarSobre() {
               </div>
               <div className="vertical gap5">
                 <label>Substituir Imagem (Opcional):</label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={selecionarImagemEdicao}
+                <ImageDropzone
+                  id="imagemEdicaoEspaco"
+                  label="Arraste uma nova imagem ou clique para substituir"
                   disabled={salvandoEspaco}
+                  onFiles={selecionarImagemEdicao}
                 />
               </div>
               <div className="horizontal gap10 spaceEnd">

@@ -1,0 +1,81 @@
+.carouselSimple {
+  position: relative;
+  width: 100%;
+}
+
+.carouselSimpleViewport {
+  display: flex;
+  align-items: stretch;
+  gap: var(--carousel-gap, 10px);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+.carouselSimpleItem {
+  flex: 0 0 var(--carousel-item-width, 100%);
+  min-width: 0;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.carouselSimpleItem > img,
+.carouselSimpleItem > div > img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 20px;
+}
+
+.carouselSimpleItem > .espacoCard {
+  height: 100%;
+}
+
+.carouselSimpleControls {
+  position: absolute;
+  inset: 50% 0 auto;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.carouselSimpleControl {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--verdeClaroTransparente);
+  color: var(--verdeEscuro);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.carouselSimpleControl:hover {
+  background: var(--verdeClaro);
+}
+
+.carouselSimpleControl:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.carouselSimpleControl[aria-label="Anterior"] {
+  transform: translateX(-12px);
+}
+
+.carouselSimpleControl[aria-label="Próximo"] {
+  transform: translateX(12px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carouselSimpleViewport {
+    scroll-behavior: auto;
+  }
+}

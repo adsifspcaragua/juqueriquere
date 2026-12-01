@@ -7,6 +7,7 @@ import SimpleButton from "../../../../components/ui/buttons/SimpleButton.tsx";
 import DraggableCarousel from "../../../../components/ui/DraggableCarousel.tsx";
 import AutoResizeTextarea from "../../../../utils/AutoResizeTextarea.tsx";
 import Map from "../../../../components/ui/Map/Map.tsx";
+import ImageDropzone from "../../../../components/ui/ImageDropzone.tsx";
 
 import { convertToWebP, fileToBase64 } from "../../../../utils/imageConverter.ts";
 import { convertKmlToGeoJson } from "../../../../utils/kmlConverter.ts";
@@ -137,10 +138,8 @@ export default function EditarTrilha() {
         }
     }
 
-    async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-        if (!e.target.files) return;
-
-        const files = Array.from(e.target.files);
+    async function handleFiles(files: File[]) {
+        if (files.length === 0) return;
 
         try {
             const novosBase64 = await Promise.all(files.map(fileToBase64));
@@ -438,7 +437,13 @@ export default function EditarTrilha() {
                             <div className="vertical gap15">
                                 <div className="vertical gap5" id="file">
                                     <label>Adicionar novas imagens:</label>
-                                    <input type="file" accept="image/*" multiple onChange={handleFileChange} disabled={carregando} />
+                                    <ImageDropzone
+                                        id="novasImagensTrilhaDropzone"
+                                        label="Arraste novas imagens da trilha aqui ou clique para selecionar"
+                                        multiple
+                                        onFiles={handleFiles}
+                                        disabled={carregando}
+                                    />
                                 </div>
                                 {totalImagens > 0 && (
                                     <div className="vertical gap5">

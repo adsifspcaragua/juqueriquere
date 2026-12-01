@@ -6,6 +6,7 @@ import SimpleButton from "../../../../components/ui/buttons/SimpleButton.tsx";
 import DraggableCarousel from "../../../../components/ui/DraggableCarousel.tsx";
 import AutoResizeTextarea from "../../../../utils/AutoResizeTextarea.tsx";
 import Map from "../../../../components/ui/Map/Map.tsx";
+import ImageDropzone from "../../../../components/ui/ImageDropzone.tsx";
 
 import { convertToWebP } from "../../../../utils/imageConverter.ts";
 import { convertKmlToGeoJson } from "../../../../utils/kmlConverter.ts";
@@ -22,17 +23,6 @@ export default function CadastrarTrilha() {
     const [geojsonTrilha, setGeojsonTrilha] = useState<any>(null);
     const [nomeArquivoKml, setNomeArquivoKml] = useState<string | null>(null);
     const [corIdentificacao, setCorIdentificacao] = useState("#000000");
-
-    function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-        if (!e.target.files) return;
-
-        const files = Array.from(e.target.files);
-        // Cria URLs temporárias super leves para pré-visualização
-        const newUrls = files.map(file => URL.createObjectURL(file));
-
-        setImagensSelecionadas((prev) => [...prev, ...files]);
-        setPreviewUrls((prev) => [...prev, ...newUrls]);
-    }
 
     function handleRemoveImage(indexToRemove: number) {
         // Libera a memória da URL criada
@@ -255,9 +245,19 @@ export default function CadastrarTrilha() {
                                 </div>
                             )}
                             <div className="vertical gap15">
-                                <div className="vertical gap5" id="file">
+                                <div className="vertical gap5">
                                     <label>Imagens da Trilha:</label>
-                                    <input type="file" accept="image/*" multiple onChange={handleFileChange} disabled={carregando} />
+                                    <ImageDropzone
+                                        id="imagensTrilhaDropzone"
+                                        label="Arraste imagens da trilha aqui ou clique para selecionar"
+                                        multiple
+                                        onFiles={(files) => {
+                                            const newUrls = files.map(file => URL.createObjectURL(file));
+                                            setImagensSelecionadas((prev) => [...prev, ...files]);
+                                            setPreviewUrls((prev) => [...prev, ...newUrls]);
+                                        }}
+                                        disabled={carregando}
+                                    />
                                 </div>
                                 {imagensSelecionadas.length > 0 && (
                                     <div className="vertical gap5">

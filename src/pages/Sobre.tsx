@@ -5,6 +5,7 @@ import { db, type EspacoParqueDB, type SobreDB as Sobre } from "../lib/dexie";
 
 import Logo from "../assets/logo.webp";
 import SimpleButton from "../components/ui/buttons/SimpleButton";
+import Carousel from "../components/ui/Carousel";
 import imgNotFound from "../assets/img/imgNotFound.webp";
 import "./_styles/sobre.css";
 
@@ -652,11 +653,13 @@ export default function Sobre() {
               </p>
             </div>
 
-            <div className="carrossel horizontal galeria">
-              {imagensGaleria.map((imagem) => (
+            <Carousel
+              ariaLabel="Galeria de imagens do parque"
+              items={imagensGaleria.map((imagem) => (
                 <ImagemGaleriaCard key={imagem.id} imagem={imagem} />
               ))}
-            </div>
+              itemWidth="100%"
+            />
           </div>
 
           <div className="linhaPontilhadaLight" />
@@ -664,11 +667,10 @@ export default function Sobre() {
           {/* ESPAÇOS DO PARQUE */}
           <h1>Espaços do Parque</h1>
 
-          <div
-            className="carrossel horizontal"
-            id="carrosselEspacos"
-          >
-            {espacos.map((espaco) => (
+          <Carousel
+            ariaLabel="Espaços do parque"
+            itemWidth="100%"
+            items={espacos.map((espaco) => (
               <div
                 key={espaco.id}
                 className="carrosselCard espacoCard vertical"
@@ -682,7 +684,7 @@ export default function Sobre() {
                 </div>
               </div>
             ))}
-          </div>
+          />
 
           <div className="linhaPontilhadaLight" />
 

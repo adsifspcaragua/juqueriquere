@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import SimpleButton from "../../../../components/ui/buttons/SimpleButton";
 import ImageCropperModal from "../../../../components/ui/ImageCropperModal";
+import ImageDropzone from "../../../../components/ui/ImageDropzone";
 import "../../../_styles/admin.css";
 import ProtectedRoute from "../../../../components/Protected";
 import { useParams } from "react-router-dom";
@@ -100,16 +101,20 @@ export default function EditarUsuario() {
         }
     }
 
-    function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
-        const file = e.target.files?.[0];
-        if (!file) return;
-
+    function processarArquivoFoto(file: File) {
         const reader = new FileReader();
         reader.onload = () => {
             setCropImageSrc(reader.result as string);
             setIsCropModalOpen(true);
         };
         reader.readAsDataURL(file);
+    }
+
+    function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        processarArquivoFoto(file);
 
         if (fileInputRef.current) {
             fileInputRef.current.value = "";
@@ -236,6 +241,13 @@ export default function EditarUsuario() {
                                             )}
                                         </div>
                                     </div>
+                                    <ImageDropzone
+                                                id="fotoUsuarioDropzone"
+                                                label="Arraste uma foto aqui ou clique para selecionar"
+                                                onFiles={(files) => {
+                                                    if (files[0]) processarArquivoFoto(files[0]);
+                                                }}
+                                            />
                                 </div>
                                 
                                 <div className="card vertical gap15">

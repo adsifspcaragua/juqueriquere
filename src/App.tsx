@@ -1,4 +1,4 @@
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { BrowserRouter as Router, useLocation, useRoutes } from "react-router-dom";
 import routes from "~react-pages";
 import { sincronizarImagens, sincronizarTrilhas, sincronizarPontos } from "./lib/services/sync.ts";
@@ -9,6 +9,7 @@ import { useSync } from "./lib/hooks/useSync.ts";
 import Header from './components/ui/Header.tsx';
 import Footer from "./components/ui/Footer.tsx";
 import ScrollToTop from "./components/Scroll.tsx";
+import AdminSidebar from "./components/ui/AdminSidebar.tsx";
 
 import './style.css';
 import PageSkeleton from "./components/ui/PageSkeleton.tsx";
@@ -32,7 +33,31 @@ function PageTransition({ children }: { children: React.ReactNode }) {
 
 function AnimatedRoutes() {
   const location = useLocation();
-  const element = useRoutes(routes); 
+  const element = useRoutes(routes);
+  const [sidebarAberta, setSidebarAberta] = useState(false);
+  const isAdmin =
+    (location.pathname === "/admin" || location.pathname.startsWith("/admin/")) &&
+    location.pathname !== "/admin/login";
+
+  useEffect(() => {
+    setSidebarAberta(false);
+  }, [location.pathname]);
+
+  if (isAdmin) {
+    return (
+      <div className="adminShell">
+        <AdminSidebar
+          open={sidebarAberta}
+          onToggle={() => setSidebarAberta((aberta) => !aberta)}
+          onClose={() => setSidebarAberta(false)}
+        />
+        <main className="adminContent">
+          <ScrollToTop />
+          <Suspense fallback={null}>{element}</Suspense>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <>

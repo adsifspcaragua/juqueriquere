@@ -3,36 +3,12 @@ import '../_styles/admin.css'
 import { useState, useEffect } from "react";
 import { supabase } from "../../lib/services/crud";
 import ProtectedRoute from "../../components/Protected";
-import { logout } from '../../lib/auth';
-import { useNavigate } from 'react-router-dom';
-import defaultPfp from '../../assets/avatar.jpg';
-import { TextSkeleton } from "../../components/ui/PageSkeleton";
 
 export default function Admin() {
     const [tipoUsuario, setTipoUsuario] = useState<string | null>(null);
-    const [nomeUsuario, setNomeUsuario] = useState<string | null>(null);
-    const [fotoUsuario, setFotoUsuario] = useState<string | null>(null);
-    const [emailUsuario, setEmailUsuario] = useState<string | null>(null);
-    const [user, setUser] = useState<any>(null);
-    const navigate = useNavigate();
 
     useEffect(() => {
         buscarUsuario();
-        // pega sessão inicial
-        supabase.auth.getUser().then(({ data }) => {
-            setUser(data.user);
-        });
-
-        // escuta mudanças (LOGIN / LOGOUT)
-        const { data: listener } = supabase.auth.onAuthStateChange(
-            (_event, session) => {
-                setUser(session?.user ?? null);
-            }
-        );
-
-        return () => {
-            listener.subscription.unsubscribe();
-        };
     }, []);
 
     async function buscarUsuario() {
@@ -44,7 +20,7 @@ export default function Admin() {
 
         const { data, error } = await supabase
             .from("usuarios")
-            .select("tipo, name, foto_url, login")
+            .select("tipo")
             .eq("auth_id", user.id)
             .single();
 
@@ -54,19 +30,7 @@ export default function Admin() {
         }
 
         setTipoUsuario(data.tipo);
-        setNomeUsuario(data.name);
-        setFotoUsuario(data.foto_url);
-        setEmailUsuario(data.login);
     }
-
-    async function handleLogout() {
-            await logout();
-    
-            if (location.pathname.startsWith('/admin')) {
-                navigate('/admin/login');
-            }
-        }
-
 
     return (
         <ProtectedRoute>
@@ -78,42 +42,6 @@ export default function Admin() {
                         <h1>Administração do Site</h1>
                         <p>Gerencie os conteúdos do Catálogo Digital PNMJ e mantenha
                              as informações do parque sempre atualizadas.</p>
-                    </div>
-
-                    <div className="card vertical gap15">
-                        <div className="horizontal center userCard gap15">
-                            <img src={fotoUsuario || defaultPfp} alt="Foto do usuário" className="userImg" />
-                            <div className="vertical w100 left gap15">
-                                <div className="vertical left gap5 w100">
-                                    <div className="vertical">
-                                        <h2 style={{width:"100%"}}>{nomeUsuario || <TextSkeleton lines={1}/>}</h2>
-                                        <p style={{width:"100%"}}>{tipoUsuario || <TextSkeleton lines={1}/>}</p>
-                                    </div>
-                                    <div className="linhaHorizontalDark" />
-                                    <p style={{width:"100%", textAlign:"left"}}>{emailUsuario || <TextSkeleton lines={1}/>}</p>
-                                </div>
-                            </div>
-                        </div>
-                        <div className="vertical gap5">
-                        <h4>Opções da conta:</h4>
-                    </div>
-                    <div className="horizontal gap5">
-                        {user ? (
-                            <SimpleButton tema="red" icon="logout" raio="10" type="back" onClick={handleLogout}>
-                                Sair
-                            </SimpleButton>
-                        ) : (
-                            null
-                        )}
-                        <SimpleButton
-                            path="/admin/minha-conta"
-                            raio="10"
-                            tema="light"
-                        >
-                            Gerenciar conta
-                        </SimpleButton>
-                    </div>
-
                     </div>
                 </div>
 
