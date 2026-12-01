@@ -20,10 +20,10 @@ export default function ProtectedRoute({
       setLoading(false);
     }
 
-    verificar();
+    void verificar();
   }, []);
 
-  if (loading) return <p>Carregando...</p>;
+  if (loading) return null;
 
   if (!logado) {
     return <Navigate to="/admin/login" replace />;

@@ -26,6 +26,7 @@ import ImageEditCarousel, {
 import ImageCropperModal from "../../../components/ui/ImageCropperModal";
 import Switch from "../../../components/ui/buttons/Switch";
 import { createPortal } from "react-dom";
+import ImageDropzone from "../../../components/ui/ImageDropzone.tsx";
 
 interface ImagemGaleriaDB {
   id: number;
@@ -61,6 +62,7 @@ export default function EditarSobre() {
   const [salvandoEspaco, setSalvandoEspaco] = useState(false);
   const [removendoEspaco, setRemovendoEspaco] = useState<number | null>(null);
   const [arrastandoEspacoId, setArrastandoEspacoId] = useState<number | null>(null);
+  const [alvoArrasteEspacoId, setAlvoArrasteEspacoId] = useState<number | null>(null);
   const [salvandoOrdemEspacos, setSalvandoOrdemEspacos] = useState(false);
   const imagemBlobUrlsRef = React.useRef(new Map<number, string>());
   const modalEspacoAberto = adicionandoEspaco || editandoEspaco !== null;
@@ -433,10 +435,7 @@ export default function EditarSobre() {
     }
   }
 
-  function selecionarBannerInicio(event: React.ChangeEvent<HTMLInputElement>) {
-    const arquivo = event.target.files?.[0];
-    if (!arquivo) return;
-
+  function selecionarArquivoBanner(arquivo: File) {
     const reader = new FileReader();
     reader.onload = () => {
       setCropBannerSrc(reader.result as string);
@@ -731,8 +730,8 @@ export default function EditarSobre() {
     setImagemEdicao(null);
   }
 
-  function selecionarImagemEdicao(e: React.ChangeEvent<HTMLInputElement>) {
-    setImagemEdicao(e.target.files?.[0] || null);
+  function selecionarImagemEdicao(files: File[]) {
+    setImagemEdicao(files[0] || null);
   }
 
   async function salvarEdicaoEspaco() {
@@ -888,6 +887,7 @@ export default function EditarSobre() {
     event.dataTransfer.dropEffect = "move";
     const idArrastado = Number(event.dataTransfer.getData("text/plain"));
     setArrastandoEspacoId(null);
+    setAlvoArrasteEspacoId(null);
     if (Number.isFinite(idArrastado)) {
       void reordenarEspacos(idArrastado, idDestino);
     }
@@ -903,8 +903,8 @@ export default function EditarSobre() {
     setNovoEspaco((prev) => ({ ...prev, [campo]: valor }));
   }
 
-  function selecionarImagemEspaco(e: React.ChangeEvent<HTMLInputElement>) {
-    setNovoEspaco((prev) => ({ ...prev, imagem: e.target.files?.[0] || null }));
+  function selecionarImagemEspaco(files: File[]) {
+    setNovoEspaco((prev) => ({ ...prev, imagem: files[0] || null }));
   }
 
   async function adicionarEspaco() {
@@ -1715,11 +1715,11 @@ export default function EditarSobre() {
               </div>
               <div className="vertical gap5">
                 <label>Imagem:</label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={selecionarImagemEspaco}
+                <ImageDropzone
+                  id="imagemNovoEspaco"
+                  label="Arraste a imagem do espaço aqui ou clique para selecionar"
                   disabled={salvandoEspaco}
+                  onFiles={selecionarImagemEspaco}
                 />
               </div>
               <div className="horizontal gap10 spaceEnd">
@@ -1795,11 +1795,11 @@ export default function EditarSobre() {
               </div>
               <div className="vertical gap5">
                 <label>Substituir Imagem (Opcional):</label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={selecionarImagemEdicao}
+                <ImageDropzone
+                  id="imagemEdicaoEspaco"
+                  label="Arraste uma nova imagem ou clique para substituir"
                   disabled={salvandoEspaco}
+                  onFiles={selecionarImagemEdicao}
                 />
               </div>
               <div className="horizontal gap10 spaceEnd">

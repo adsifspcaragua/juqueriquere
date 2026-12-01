@@ -12,6 +12,7 @@ import ImageEditCarousel, {
 } from "../../../../components/ui/ImageEditCarousel";
 import AutoResizeTextarea from "../../../../utils/AutoResizeTextarea.tsx";
 import Map from "../../../../components/ui/Map/Map.tsx";
+import ImageDropzone from "../../../../components/ui/ImageDropzone.tsx";
 
 import { convertToWebP, fileToBase64 } from "../../../../utils/imageConverter.ts";
 import { convertKmlToGeoJson } from "../../../../utils/kmlConverter.ts";
@@ -147,10 +148,8 @@ export default function EditarTrilha() {
         }
     }
 
-    async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-        if (!e.target.files) return;
-
-        const files = Array.from(e.target.files);
+    async function handleFiles(files: File[]) {
+        if (files.length === 0) return;
 
         try {
             const novosBase64 = await Promise.all(files.map(fileToBase64));

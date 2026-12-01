@@ -7,6 +7,7 @@ import { icons } from "../../../../components/ui/icons";
 import DraggableCarousel from "../../../../components/ui/DraggableCarousel.tsx";
 import AutoResizeTextarea from "../../../../utils/AutoResizeTextarea.tsx";
 import Map from "../../../../components/ui/Map/Map.tsx";
+import ImageDropzone from "../../../../components/ui/ImageDropzone.tsx";
 
 import { convertToWebP } from "../../../../utils/imageConverter.ts";
 import { convertKmlToGeoJson } from "../../../../utils/kmlConverter.ts";
@@ -25,17 +26,6 @@ export default function CadastrarTrilha() {
     const [geojsonTrilha, setGeojsonTrilha] = useState<any>(null);
     const [nomeArquivoKml, setNomeArquivoKml] = useState<string | null>(null);
     const [corIdentificacao, setCorIdentificacao] = useState("#000000");
-
-    function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-        if (!e.target.files) return;
-
-        const files = Array.from(e.target.files);
-        // Cria URLs temporárias super leves para pré-visualização
-        const newUrls = files.map(file => URL.createObjectURL(file));
-
-        setImagensSelecionadas((prev) => [...prev, ...files]);
-        setPreviewUrls((prev) => [...prev, ...newUrls]);
-    }
 
     function handleRemoveImage(indexToRemove: number) {
         // Libera a memória da URL criada

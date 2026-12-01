@@ -5,6 +5,7 @@ import { db, type EspacoParqueDB, type SobreDB as Sobre } from "../lib/dexie";
 
 import Logo from "../assets/logo.webp";
 import SimpleButton from "../components/ui/buttons/SimpleButton";
+import Carousel from "../components/ui/Carousel";
 import imgNotFound from "../assets/img/imgNotFound.webp";
 import "./_styles/sobre.css";
 

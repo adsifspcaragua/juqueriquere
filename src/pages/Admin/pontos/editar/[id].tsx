@@ -12,6 +12,7 @@ import AutoResizeTextarea from "../../../../utils/AutoResizeTextarea.tsx";
 import { convertToWebP } from "../../../../utils/imageConverter.ts";
 import { uploadImagem } from "../../../../lib/services/images.ts";
 import ProtectedRoute from "../../../../components/Protected.tsx";
+import ImageDropzone from "../../../../components/ui/ImageDropzone.tsx";
 
 import "../../../_styles/admin.css";
 
@@ -126,19 +127,6 @@ export default function EditarPontoInteresse() {
             novasImagens.forEach((item) => URL.revokeObjectURL(item.previewUrl));
         };
     }, [novasImagens]);
-
-    function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-        if (!e.target.files?.length) return;
-
-        const adicionadas: NovaImagemPreview[] = Array.from(e.target.files).map((file) => ({
-            file,
-            previewUrl: URL.createObjectURL(file),
-            legenda: "Texto alternativo",
-        }));
-
-        setNovasImagens((prev) => [...prev, ...adicionadas]);
-        e.target.value = "";
-    }
 
     function handleRemoveSavedImage(img: ImagemDB, indexToRemove: number) {
         if (img.id != null) {
@@ -444,7 +432,14 @@ export default function EditarPontoInteresse() {
                                         type="file"
                                         accept="image/*"
                                         multiple
-                                        onChange={handleFileChange}
+                                        onFiles={(files) => {
+                                            const adicionadas: NovaImagemPreview[] = files.map((file) => ({
+                                                file,
+                                                previewUrl: URL.createObjectURL(file),
+                                                legenda: "Texto alternativo",
+                                            }));
+                                            setNovasImagens((prev) => [...prev, ...adicionadas]);
+                                        }}
                                         disabled={salvando}
                                         hidden
                                     />

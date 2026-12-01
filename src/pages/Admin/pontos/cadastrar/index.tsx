@@ -11,6 +11,7 @@ import DraggableCarousel from "../../../../components/ui/DraggableCarousel.tsx";
 import AutoResizeTextarea from "../../../../utils/AutoResizeTextarea.tsx";
 import Map from "../../../../components/ui/Map/Map.tsx";
 import ProtectedRoute from "../../../../components/Protected.tsx";
+import ImageDropzone from "../../../../components/ui/ImageDropzone.tsx";
 
 import "../../../_styles/ponto.css";
 
@@ -54,19 +55,8 @@ export default function CadastrarPontoInteresse() {
         carregarTrilhas();
     }, []);
 
-    function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-        if (!e.target.files) return;
-
-        const files = Array.from(e.target.files);
-        const newUrls = files.map((file) => URL.createObjectURL(file));
-
-        setImagensSelecionadas((prev) => [...prev, ...files]);
-        setPreviewUrls((prev) => [...prev, ...newUrls]);
-    }
-
     function handleRemoveImage(indexToRemove: number) {
         URL.revokeObjectURL(previewUrls[indexToRemove]);
-
         setImagensSelecionadas((prev) => prev.filter((_, idx) => idx !== indexToRemove));
         setPreviewUrls((prev) => prev.filter((_, idx) => idx !== indexToRemove));
     }
@@ -326,7 +316,6 @@ export default function CadastrarPontoInteresse() {
                                 type="file"
                                 accept="image/*"
                                 multiple
-                                onChange={handleFileChange}
                                 disabled={carregando}
                                 hidden
                             />
