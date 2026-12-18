@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { supabase } from "../lib/services/crud";
 import AdminSidebar from "./AdminSidebar";
+import PageSkeleton from "./ui/PageSkeleton";
 
 export default function AdminLayout({
     children,
@@ -41,7 +42,7 @@ export default function AdminLayout({
         };
     }, []);
 
-    if (loading) return <p>Carregando...</p>;
+    if (loading) return <PageSkeleton />;
     if (!logado) return <Navigate to="/admin/login" replace />;
 
     return (

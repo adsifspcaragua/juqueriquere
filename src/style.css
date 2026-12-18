@@ -183,7 +183,7 @@ body{
 
 #trilhas{background-image: linear-gradient(rgba(0, 0, 0, 0.6)), url(./assets/img/trilha.webp);}
 #especies{background-image: linear-gradient(rgba(0, 0, 0, 0.6)), url(./assets/img/especies.webp);}
-#passaros{background-image: linear-gradient(rgba(0, 0, 0, 0.6)), url(./assets/img/passaros.webp);}
+/* #passaros{background-image: linear-gradient(rgba(0, 0, 0, 0.6)), url(./assets/img/passaros.webp);} */
 
 .card{
     padding: 20px;

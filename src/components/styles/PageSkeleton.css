@@ -13,6 +13,10 @@
     animation: skeleton-loading 1.5s infinite;
 }
 
+.textSkeleton {
+    display: block;
+}
+
 .pageSkeletonGrid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
