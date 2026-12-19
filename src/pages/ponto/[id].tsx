@@ -54,19 +54,11 @@ export default function Ponto() {
 
                 let trilhasEncontradas: TrilhaDB[] = [];
 
-                const idsTrilhas: number[] = Array.isArray((pontoDB as any).trilha_ids)
-                    ? (pontoDB as any).trilha_ids
-                    : pontoDB.trilha_id ? [pontoDB.trilha_id] : [];
-
-                if (idsTrilhas.length > 0) {
-                    const resultados = await db.trilhas.bulkGet(idsTrilhas);
-                    trilhasEncontradas = resultados.filter((t): t is TrilhaDB => Boolean(t));
-                } else {
-                    // Fallback: busca por vínculo no array de pontos das próprias trilhas
-                    const todasTrilhas = await db.trilhas.toArray();
-                    trilhasEncontradas = todasTrilhas.filter((t: any) =>
-                        Array.isArray(t.ponto_ids) && t.ponto_ids.includes(idPontoNumerico)
-                    );
+                if (pontoDB.trilha_id) {
+                    const trilhaEncontrada = await db.trilhas.get(pontoDB.trilha_id);
+                    if (trilhaEncontrada) {
+                        trilhasEncontradas = [trilhaEncontrada];
+                    }
                 }
 
                 if (!isMounted) return;

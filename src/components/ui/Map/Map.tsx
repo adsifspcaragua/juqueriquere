@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { MapContainer, TileLayer, GeoJSON, useMap } from 'react-leaflet';
 import L from 'leaflet';
+import type { Feature, FeatureCollection, Geometry } from 'geojson';
 import 'leaflet/dist/leaflet.css';
 
 import { useMapData } from './useMapData';
@@ -17,7 +18,7 @@ interface MapProps {
   onPointClick?: (pointName: string, trailId?: number) => void;
   onLeave?: () => void;
   highlight?: number | string | (number | string)[]; 
-  previewGeoJson?: any;
+  previewGeoJson?: FeatureCollection<Geometry | null>;
   previewColor?: string;
   onDeleteLine?: (featureIndex: number) => void;
   center?: [number, number];
@@ -26,12 +27,12 @@ interface MapProps {
 const MAP_CENTER: [number, number] = [-23.678, -45.4395]; 
 const zoom = 18;
 
-const isLine = (feature: any) => {
+const isLine = (feature: Feature<Geometry | null>) => {
   const type = feature?.geometry?.type;
   return type === 'LineString' || type === 'MultiLineString';
 };
 
-function FitGeoJsonBounds({ geojson }: { geojson: any }) {
+function FitGeoJsonBounds({ geojson }: { geojson: FeatureCollection<Geometry | null> }) {
   const map = useMap();
 
   useEffect(() => {
@@ -70,7 +71,7 @@ export default function Map({
   useAutoCacheMap(currentCenter, 500);
 
   const { filteredData, isLineHighlighted, isPointHighlighted } = useMapData(id, highlight, pointId);
-  const handleEachFeature = (feature: any, layer: L.Layer) => {
+  const handleEachFeature = (feature: Feature<Geometry | null>, layer: L.Layer) => {
     layer.on({
       click: (e) => {
         L.DomEvent.stopPropagation(e);

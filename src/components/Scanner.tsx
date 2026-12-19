@@ -17,7 +17,9 @@ export default function Scanner({open, onClose}: {open: boolean;onClose: () => v
     try {
       if (qrRef.current) {
         if (qrRef.current.isScanning) {
-          await qrRef.current.stop().catch(() => {});
+          await qrRef.current.stop().catch((error: unknown) => {
+            console.error("Erro ao parar a câmera do scanner:", error);
+          });
         }
         qrRef.current.clear();
         qrRef.current = null;
@@ -32,7 +34,9 @@ export default function Scanner({open, onClose}: {open: boolean;onClose: () => v
 
       const reader = document.getElementById("reader");
       if (reader) reader.innerHTML = "";
-    } catch (err) {}
+    } catch (error) {
+      console.error("Erro ao liberar recursos do scanner:", error);
+    }
   }, []);
 
   const handleClose = useCallback(async () => {

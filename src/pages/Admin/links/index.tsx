@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../../../lib/services/crud";
 import ProtectedRoute from "../../../components/Protected";
 import "../../_styles/admin.css";
@@ -15,6 +15,22 @@ interface LinksDB {
 }
 
 type EstadoCopiaLink = "copiando" | "copiado" | "erro";
+
+function formatarTelefone(value: string) {
+    const numeros = value.replace(/\D/g, "").slice(0, 11);
+
+    if (numeros.length <= 2) {
+        return numeros.length > 0
+            ? `(${numeros}`
+            : "";
+    }
+
+    if (numeros.length <= 7) {
+        return `(${numeros.slice(0, 2)}) ${numeros.slice(2)}`;
+    }
+
+    return `(${numeros.slice(0, 2)}) ${numeros.slice(2, 7)}-${numeros.slice(7)}`;
+}
 
 export default function AdminLinks() {
     const [links, setLinks] = useState<LinksDB | null>(null);
@@ -33,11 +49,7 @@ export default function AdminLinks() {
         estado: EstadoCopiaLink;
     } | null>(null);
 
-    useEffect(() => {
-        carregarLinks();
-    }, []);
-
-    async function carregarLinks() {
+    const carregarLinks = useCallback(async () => {
         setCarregando(true);
         setErro("");
 
@@ -84,7 +96,11 @@ export default function AdminLinks() {
         }
 
         setCarregando(false);
-    }
+    }, []);
+
+    useEffect(() => {
+        void carregarLinks();
+    }, [carregarLinks]);
 
     async function salvarLinks(
         event: React.FormEvent<HTMLFormElement>
@@ -274,22 +290,6 @@ export default function AdminLinks() {
                 </section>
             </ProtectedRoute>
         );
-    }
-
-    function formatarTelefone(value: string) {
-        const numeros = value.replace(/\D/g, "").slice(0, 11);
-
-        if (numeros.length <= 2) {
-            return numeros.length > 0
-                ? `(${numeros}`
-                : "";
-        }
-
-        if (numeros.length <= 7) {
-            return `(${numeros.slice(0, 2)}) ${numeros.slice(2)}`;
-        }
-
-        return `(${numeros.slice(0, 2)}) ${numeros.slice(2, 7)}-${numeros.slice(7)}`;
     }
 
     return (

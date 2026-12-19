@@ -7,13 +7,9 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import '../styles/Menu.css';
 
 import { logout } from '../../lib/auth';
-import { solicitarPersistencia } from '../../utils/InstallPrompt.tsx';
-
-// Tipagem do evento de instalação do PWA
-interface BeforeInstallPromptEvent extends Event {
-    prompt: () => Promise<void>;
-    userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-}
+import { isPwaStandalone, solicitarPersistencia } from '../../utils/pwa';
+import type { BeforeInstallPromptEvent } from '../../utils/pwa';
+import type { User } from '@supabase/supabase-js';
 
 interface menuProps {
     ativo: boolean;
@@ -23,13 +19,9 @@ interface menuProps {
 export default function Menu({ ativo, onChoice }: menuProps) {
     /* Começo da Função Instalar App */
     const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-    const [isStandalone, setIsStandalone] = useState<boolean>(false);
+    const [isStandalone, setIsStandalone] = useState(isPwaStandalone);
 
     useEffect(() => {
-        // Verifica se o aplicativo já está rodando instalado (modo Standalone)
-        const isInstalled = window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone;
-        setIsStandalone(!!isInstalled);
-
         const handleBeforeInstallPrompt = (e: Event) => {
             e.preventDefault(); // Impede o prompt automático do navegador
             setDeferredPrompt(e as BeforeInstallPromptEvent);
@@ -91,7 +83,7 @@ export default function Menu({ ativo, onChoice }: menuProps) {
     const [trilhasShow, setTrilhasShow] = useState(false);
     const [pontosShow, setPontosShow] = useState(false);
 
-    const [user, setUser] = useState<any>(null);
+    const [user, setUser] = useState<User | null>(null);
     const navigate = useNavigate();
     const location = useLocation();
 

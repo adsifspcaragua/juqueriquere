@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Navigate,
   Outlet
@@ -11,32 +11,42 @@ export default function MasterRoute() {
   const [carregando, setCarregando] = useState(true);
   const [autorizado, setAutorizado] = useState(false);
 
-  useEffect(() => {
-    verificarMaster();
+  const verificarMaster = useCallback(async () => {
+    try {
+      const {
+        data: { user },
+        error: erroUsuario,
+      } = await supabase.auth.getUser();
+
+      if (erroUsuario) {
+        console.error("Erro ao verificar usuário MASTER:", erroUsuario);
+        return;
+      }
+
+      if (!user) return;
+
+      const { data, error } = await supabase
+        .from("usuarios")
+        .select("tipo")
+        .eq("auth_id", user.id)
+        .single();
+
+      if (error) {
+        console.error("Erro ao verificar permissão MASTER:", error);
+        return;
+      }
+
+      setAutorizado(data?.tipo === "MASTER");
+    } catch (error) {
+      console.error("Erro ao verificar permissão MASTER:", error);
+    } finally {
+      setCarregando(false);
+    }
   }, []);
 
-  async function verificarMaster() {
-    const {
-      data: { user }
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      setCarregando(false);
-      return;
-    }
-
-    const { data, error } = await supabase
-      .from("usuarios")
-      .select("tipo")
-      .eq("auth_id", user.id)
-      .single();
-
-    if (!error && data?.tipo === "MASTER") {
-      setAutorizado(true);
-    }
-
-    setCarregando(false);
-  }
+  useEffect(() => {
+    void verificarMaster();
+  }, [verificarMaster]);
 
   if (carregando) {
     return <PageSkeleton/>;

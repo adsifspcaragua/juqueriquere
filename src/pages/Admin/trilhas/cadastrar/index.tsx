@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { createRecord } from "../../../../lib/services/crud.ts";
-import { db, type TrilhaDB } from "../../../../lib/dexie.ts";
+import { db, type ImagemDB, type TrilhaDB } from "../../../../lib/dexie.ts";
 
 import SimpleButton from "../../../../components/ui/buttons/SimpleButton.tsx";
 import { icons } from "../../../../components/ui/icons";
@@ -12,6 +12,20 @@ import { convertToWebP } from "../../../../utils/imageConverter.ts";
 import { convertKmlToGeoJson } from "../../../../utils/kmlConverter.ts";
 import { uploadImagem } from "../../../../lib/services/images.ts";
 import ProtectedRoute from "../../../../components/Protected.tsx";
+import type { FeatureCollection, Geometry } from "geojson";
+
+function mensagemErro(error: unknown): string {
+    if (
+        typeof error === "object" &&
+        error !== null &&
+        "message" in error &&
+        typeof error.message === "string" &&
+        error.message
+    ) {
+        return error.message;
+    }
+    return String(error);
+}
 
 export default function CadastrarTrilha() {
     const formRef = useRef<HTMLFormElement>(null);
@@ -22,7 +36,7 @@ export default function CadastrarTrilha() {
     const [previewUrls, setPreviewUrls] = useState<string[]>([]);
     const [carregando, setCarregando] = useState(false);
 
-    const [geojsonTrilha, setGeojsonTrilha] = useState<any>(null);
+    const [geojsonTrilha, setGeojsonTrilha] = useState<FeatureCollection<Geometry | null> | null>(null);
     const [nomeArquivoKml, setNomeArquivoKml] = useState<string | null>(null);
     const [corIdentificacao, setCorIdentificacao] = useState("#000000");
 
@@ -37,9 +51,7 @@ export default function CadastrarTrilha() {
     function handleRemoveLine(indexToRemove: number) {
         if (!geojsonTrilha) return;
 
-        const novasFeatures = geojsonTrilha.features.filter(
-            (_: any, idx: number) => idx !== indexToRemove
-        );
+        const novasFeatures = geojsonTrilha.features.filter((_, idx) => idx !== indexToRemove);
 
         if (novasFeatures.length === 0) {
             setGeojsonTrilha(null);
@@ -60,9 +72,9 @@ export default function CadastrarTrilha() {
         try {
             const geojsonConvertido = await convertKmlToGeoJson(file);
             setGeojsonTrilha(geojsonConvertido);
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error(error);
-            alert(error.message);
+            alert(mensagemErro(error));
             setNomeArquivoKml(null);
             setGeojsonTrilha(null);
         }
@@ -126,7 +138,7 @@ export default function CadastrarTrilha() {
                     await uploadImagem(blobWebP, caminho);
 
                     // Cria registro no Banco de Dados
-                    const registroImagem = await createRecord<any>("imagens", {
+                    const registroImagem = await createRecord<ImagemDB>("imagens", {
                         trilha_id: novaTrilha.id,
                         ponto_interesse_id: null,
                         caminho_arquivo: caminho,
@@ -154,9 +166,9 @@ export default function CadastrarTrilha() {
             setNomeArquivoKml(null);
             setCorIdentificacao("#000000");
 
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error("Erro ao cadastrar trilha:", error);
-            alert(`Erro ao cadastrar: ${error?.message || error}`);
+            alert(`Erro ao cadastrar: ${mensagemErro(error)}`);
         } finally {
             setCarregando(false);
         }

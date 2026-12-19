@@ -17,19 +17,33 @@ import { convertToWebP, fileToBase64 } from "../../../../utils/imageConverter.ts
 import { convertKmlToGeoJson } from "../../../../utils/kmlConverter.ts";
 import { uploadImagem } from "../../../../lib/services/images.ts";
 import ProtectedRoute from "../../../../components/Protected.tsx";
+import type { FeatureCollection, Geometry } from "geojson";
 
 import '../../../_styles/admin.css';
+
+function mensagemErro(error: unknown): string {
+    if (
+        typeof error === "object" &&
+        error !== null &&
+        "message" in error &&
+        typeof error.message === "string" &&
+        error.message
+    ) {
+        return error.message;
+    }
+    return String(error);
+}
 
 export default function EditarTrilha() {
     const { id } = useParams();
     const navigate = useNavigate();
-    const [trilha, setTrilha] = useState<any>(null);
+    const [trilha, setTrilha] = useState<TrilhaDB | null>(null);
     const [carregando, setCarregando] = useState(false);
     const [excluindo, setExcluindo] = useState(false);
     const [modalDelete, setModalDelete] = useState(false);
 
     // Estados para o KML/GeoJSON e Cor
-    const [geojsonTrilha, setGeojsonTrilha] = useState<any>(null);
+    const [geojsonTrilha, setGeojsonTrilha] = useState<FeatureCollection<Geometry | null> | null>(null);
     const [nomeArquivoKml, setNomeArquivoKml] = useState<string | null>(null);
     const [corIdentificacao, setCorIdentificacao] = useState("#000000");
 
@@ -71,13 +85,13 @@ export default function EditarTrilha() {
                     await db.trilhas.put(data as TrilhaDB);
                 }
 
-                setTrilha(data);
+                setTrilha(data ?? null);
 
                 if (data?.cor_identificacao) {
                     setCorIdentificacao(data.cor_identificacao);
                 }
 
-                if (data?.geometria) {
+                if (data?.geometria && "features" in data.geometria) {
                     setGeojsonTrilha(data.geometria);
                 }
 
@@ -117,9 +131,7 @@ export default function EditarTrilha() {
     function handleRemoveLine(indexToRemove: number) {
         if (!geojsonTrilha) return;
 
-        const novasFeatures = geojsonTrilha.features.filter(
-            (_: any, idx: number) => idx !== indexToRemove
-        );
+        const novasFeatures = geojsonTrilha.features.filter((_, idx) => idx !== indexToRemove);
 
         if (novasFeatures.length === 0) {
             setGeojsonTrilha(null);
@@ -140,9 +152,9 @@ export default function EditarTrilha() {
         try {
             const geojsonConvertido = await convertKmlToGeoJson(file);
             setGeojsonTrilha(geojsonConvertido);
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error(error);
-            alert(error.message);
+            alert(mensagemErro(error));
             setNomeArquivoKml(null);
         }
     }
@@ -332,9 +344,9 @@ export default function EditarTrilha() {
             }
 
             alert("Trilha atualizada com sucesso!");
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error("Erro ao atualizar trilha:", error);
-            alert(`Erro ao atualizar: ${error?.message || error}`);
+            alert(`Erro ao atualizar: ${mensagemErro(error)}`);
         } finally {
             setCarregando(false);
         }

@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import SimpleButton from "../../../../components/ui/buttons/SimpleButton";
 import ImageCropperModal from "../../../../components/ui/ImageCropperModal";
 import ImageDropzone from "../../../../components/ui/ImageDropzone";
@@ -45,11 +45,7 @@ export default function EditarUsuario() {
     const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
     const [isCropModalOpen, setIsCropModalOpen] = useState(false);
 
-    useEffect(() => {
-        carregarDadosEChecarPermissao();
-    }, [id]);
-
-    async function carregarDadosEChecarPermissao() {
+    const carregarDadosEChecarPermissao = useCallback(async () => {
         if (!id) {
             setLoading(false);
             setHasPermission(false);
@@ -99,7 +95,11 @@ export default function EditarUsuario() {
         } finally {
             setLoading(false);
         }
-    }
+    }, [id]);
+
+    useEffect(() => {
+        void carregarDadosEChecarPermissao();
+    }, [carregarDadosEChecarPermissao]);
 
     function processarArquivoFoto(file: File) {
         const reader = new FileReader();

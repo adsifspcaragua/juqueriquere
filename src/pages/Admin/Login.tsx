@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../../lib/services/crud";
 
@@ -15,28 +15,68 @@ export default function Login() {
 
     const [email, setEmail] = useState("");
     const [senha, setSenha] = useState("");
+    const [entrando, setEntrando] = useState(false);
+    const [erroLogin, setErroLogin] = useState("");
 
     async function fazerLogin() {
-        const { error } = await login(email, senha);
+        if (entrando) return;
 
-        if (error) {
-            alert("Login inválido.");
-            return;
+        setEntrando(true);
+        setErroLogin("");
+
+        try {
+            const { error } = await login(email, senha);
+
+            if (error) {
+                console.error("Erro ao entrar com e-mail e senha:", error);
+                setErroLogin("Login inválido.");
+                return;
+            }
+
+            navigate("/admin");
+        } catch (error) {
+            console.error("Erro ao entrar com e-mail e senha:", error);
+            setErroLogin("Não foi possível concluir o login. Tente novamente.");
+        } finally {
+            setEntrando(false);
         }
-
-        const { data } = await supabase.auth.registerPasskey();
-
-        if (error) {
-            console.error("Erro ao cadastrar Passkey:");
-        } else {
-            console.log("Passkey cadastrada:", data);
-        }
-
-        navigate("/admin");
     }
 
-    const handleKeyDown = (e: any) => {
-        if (e.key === 'Enter') {
+    async function entrarComChaveAcesso() {
+        if (entrando) return;
+
+        setEntrando(true);
+        setErroLogin("");
+
+        try {
+            const { error } = await supabase.auth.signInWithPasskey();
+
+            if (error) {
+                console.error("Erro ao entrar com chave de acesso:", error);
+                setErroLogin(
+                    `Não foi possível entrar com a chave de acesso. ${error.message}`
+                );
+                return;
+            }
+
+            navigate("/admin");
+        } catch (error) {
+            console.error("Erro ao entrar com chave de acesso:", error);
+
+            if (error instanceof Error && ["AbortError", "NotAllowedError"].includes(error.name)) {
+                setErroLogin("A solicitação da chave de acesso foi cancelada.");
+            } else {
+                setErroLogin(
+                    "Não foi possível usar a chave de acesso. Verifique se o recurso está habilitado no Supabase."
+                );
+            }
+        } finally {
+            setEntrando(false);
+        }
+    }
+
+    const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+        if (e.key === "Enter") {
             fazerLogin();
         }
     };
@@ -77,6 +117,18 @@ export default function Login() {
                             </p>
                         </div>
 
+                        <div className="btnFull">
+                            <button
+                                type="button"
+                                onClick={entrarComChaveAcesso}
+                                disabled={entrando}
+                            >
+                                {entrando ? "Aguardando autenticação..." : "Entrar com chave de acesso"}
+                            </button>
+                        </div>
+
+                        <p>Ou entre com e-mail e senha:</p>
+
                         <div className="campoLogin horizontal center">
                             <img src={User} alt="" />
 
@@ -84,6 +136,7 @@ export default function Login() {
                                 type="email"
                                 placeholder="Email"
                                 value={email}
+                                disabled={entrando}
                                 onChange={(e) => setEmail(e.target.value)}
                                 onKeyDown={handleKeyDown} // Adicionado aqui
                             />
@@ -96,6 +149,7 @@ export default function Login() {
                                 type="password"
                                 placeholder="Senha"
                                 value={senha}
+                                disabled={entrando}
                                 onChange={(e) => setSenha(e.target.value)}
                                 onKeyDown={handleKeyDown} // Adicionado aqui
                             />
@@ -105,10 +159,13 @@ export default function Login() {
                             <button
                                 type="button"
                                 onClick={fazerLogin}
+                                disabled={entrando}
                             >
-                                Entrar
+                                {entrando ? "Entrando..." : "Entrar"}
                             </button>
                         </div>
+
+                        {erroLogin && <p role="alert">{erroLogin}</p>}
 
                     </div>
                 </section>

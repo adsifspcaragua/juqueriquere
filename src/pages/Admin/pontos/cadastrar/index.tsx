@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "../../../../lib/services/crud";
 import { db, type ImagemDB } from "../../../../lib/dexie.ts";
+import type { PontoInteresseDB } from "../../../../lib/dexie.ts";
 import { createRecord } from "../../../../lib/services/crud.ts";
 import { uploadImagem } from "../../../../lib/services/images.ts";
 import { convertToWebP } from "../../../../utils/imageConverter.ts";
@@ -17,6 +18,23 @@ import "../../../_styles/ponto.css";
 interface Trilha {
     id: number;
     nome: string;
+}
+
+type PontoInteresseCriado = Omit<PontoInteresseDB, "trilha_id"> & {
+    trilha_id: number | null;
+};
+
+function mensagemErro(error: unknown): string {
+    if (
+        typeof error === "object" &&
+        error !== null &&
+        "message" in error &&
+        typeof error.message === "string" &&
+        error.message
+    ) {
+        return error.message;
+    }
+    return String(error);
 }
 
 export default function CadastrarPontoInteresse() {
@@ -91,10 +109,10 @@ export default function CadastrarPontoInteresse() {
                 longitude: formData.get("longitude") ? Number(formData.get("longitude")) : null,
             };
 
-            const novoPonto = await createRecord<any>("pontos_interesse", dadosPontoSupabase);
+            const novoPonto = await createRecord<PontoInteresseCriado>("pontos_interesse", dadosPontoSupabase);
             if (!novoPonto) throw new Error("Não foi possível criar o ponto de interesse.");
 
-            await db.pontos_interesse.put(novoPonto);
+            await db.pontos_interesse.put(novoPonto as PontoInteresseDB);
 
             if (imagensSelecionadas.length > 0) {
                 for (let index = 0; index < imagensSelecionadas.length; index++) {
@@ -109,7 +127,7 @@ export default function CadastrarPontoInteresse() {
                     // Upload para o Storage do Supabase
                     await uploadImagem(blobWebP, caminho);
 
-                    const registroImagem = await createRecord<any>("imagens", {
+                    const registroImagem = await createRecord<ImagemDB>("imagens", {
                         trilha_id: null,
                         ponto_interesse_id: novoPonto.id,
                         caminho_arquivo: caminho,
@@ -137,9 +155,9 @@ export default function CadastrarPontoInteresse() {
             setPreviewUrls([]);
             setPreviewAtivo(false);
 
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error("Erro ao cadastrar ponto de interesse:", error);
-            alert(`Erro ao cadastrar: ${error?.message || error}`);
+            alert(`Erro ao cadastrar: ${mensagemErro(error)}`);
         } finally {
             setCarregando(false);
         }

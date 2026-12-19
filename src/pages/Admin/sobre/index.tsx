@@ -80,12 +80,17 @@ export default function EditarSobre() {
   const previewCloseRef = React.useRef<HTMLButtonElement>(null);
   const bannerInputRef = React.useRef<HTMLInputElement>(null);
   const galeriaInputRef = React.useRef<HTMLInputElement>(null);
+  // Mantém a carga inicial estável para não repeti-la a cada renderização.
+  const carregamentosIniciaisRef = React.useRef({
+    carregarEspacos,
+    carregarBannerInicio,
+  });
 
   useEffect(() => {
     carregarSobre();
-    carregarEspacos();
+    carregamentosIniciaisRef.current.carregarEspacos();
     carregarImagensGaleria();
-    carregarBannerInicio();
+    carregamentosIniciaisRef.current.carregarBannerInicio();
   }, []);
 
   useEffect(() => {
@@ -187,13 +192,36 @@ export default function EditarSobre() {
   }
 
   // Helpers auxiliares offline/online
-  function isNetworkError(error: any): boolean {
+  function isNetworkError(error: unknown): boolean {
+    const message =
+      typeof error === "object" && error !== null && "message" in error &&
+      typeof error.message === "string"
+        ? error.message
+        : "";
+    const status =
+      typeof error === "object" && error !== null && "status" in error
+        ? error.status
+        : undefined;
+
     return (
       !navigator.onLine ||
-      error?.message?.includes("Failed to fetch") ||
-      error?.message?.includes("network") ||
-      error?.status === 0
+      message.includes("Failed to fetch") ||
+      message.includes("network") ||
+      status === 0
     );
+  }
+
+  function mensagemErro(error: unknown): string {
+    if (error instanceof Error) return error.message;
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "message" in error &&
+      typeof error.message === "string"
+    ) {
+      return error.message;
+    }
+    return String(error);
   }
 
   function obterExtensao(arquivo: File) {
@@ -253,7 +281,7 @@ export default function EditarSobre() {
           }
         }
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Erro ao carregar informações do parque:", error);
     } finally {
       setCarregando(false);
@@ -289,7 +317,7 @@ export default function EditarSobre() {
           }
         }
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Erro ao carregar espaços do parque:", error);
     }
   }
@@ -387,7 +415,7 @@ export default function EditarSobre() {
           }
         }
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Erro ao carregar galeria:", error);
     }
   }
@@ -544,9 +572,9 @@ export default function EditarSobre() {
       setNovoBannerInicio(null);
       setPreviewBannerInicio(null);
       alert("Banner removido. A imagem padrão será exibida.");
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Erro ao remover banner da página inicial:", error);
-      alert(`Não foi possível remover o banner.\n\n${error?.message || error}`);
+      alert(`Não foi possível remover o banner.\n\n${mensagemErro(error)}`);
     } finally {
       setSalvandoBannerInicio(false);
     }
@@ -647,9 +675,9 @@ export default function EditarSobre() {
       }
 
       setNovaImagemGaleria(null);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Erro ao adicionar imagem da galeria:", error);
-      alert(`Não foi possível adicionar a imagem.\n\n${error?.message || error}`);
+      alert(`Não foi possível adicionar a imagem.\n\n${mensagemErro(error)}`);
     } finally {
       setSalvandoGaleria(false);
     }
@@ -676,9 +704,9 @@ export default function EditarSobre() {
       }
 
       alert("Imagem removida da galeria com sucesso!");
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Erro ao remover imagem da galeria:", error);
-      alert(`Não foi possível remover a imagem.\n\n${error?.message || error}`);
+      alert(`Não foi possível remover a imagem.\n\n${mensagemErro(error)}`);
     } finally {
       setRemovendoImagemGaleria(null);
     }
@@ -798,9 +826,9 @@ export default function EditarSobre() {
       setEditandoEspaco(null);
       setImagemEdicao(null);
       alert("Espaço atualizado com sucesso!");
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Erro ao editar espaço:", error);
-      alert(`Não foi possível editar o espaço.\n\n${error?.message || error}`);
+      alert(`Não foi possível editar o espaço.\n\n${mensagemErro(error)}`);
     } finally {
       setSalvandoEspaco(false);
     }
@@ -823,9 +851,9 @@ export default function EditarSobre() {
       }
 
       alert("Espaço removido com sucesso!");
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Erro ao remover espaço:", error);
-      alert(`Não foi possível remover o espaço.\n\n${error?.message || error}`);
+      alert(`Não foi possível remover o espaço.\n\n${mensagemErro(error)}`);
     } finally {
       setRemovendoEspaco(null);
     }
@@ -977,9 +1005,9 @@ export default function EditarSobre() {
       setNovoEspaco({ titulo: "", descricao: "", imagem: null });
       setAdicionandoEspaco(false);
       alert("Espaço adicionado com sucesso!");
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Erro ao adicionar espaço:", error);
-      alert(`Não foi possível adicionar o espaço.\n\n${error?.message || error}`);
+      alert(`Não foi possível adicionar o espaço.\n\n${mensagemErro(error)}`);
     } finally {
       setSalvandoEspaco(false);
     }
@@ -1077,10 +1105,10 @@ export default function EditarSobre() {
             : "Texto do banner salvo localmente."
         );
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       if (!textoSalvoLocalmente) {
         console.error("Erro ao salvar o banner da página inicial:", error);
-        alert(`Não foi possível salvar o banner.\n\n${error?.message || error}`);
+        alert(`Não foi possível salvar o banner.\n\n${mensagemErro(error)}`);
       } else if (isNetworkError(error)) {
         alert(
           imagemBannerPendente && !imagemBannerSalva
@@ -1090,7 +1118,7 @@ export default function EditarSobre() {
       } else {
         console.error("Erro ao atualizar o banner da página inicial:", error);
         alert(
-          `O banner foi salvo localmente, mas não foi possível atualizá-lo no servidor.\n\n${error?.message || error}`
+          `O banner foi salvo localmente, mas não foi possível atualizá-lo no servidor.\n\n${mensagemErro(error)}`
         );
       }
     } finally {
@@ -1147,12 +1175,12 @@ export default function EditarSobre() {
       } else {
         alert("Informações salvas localmente.");
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       if (isNetworkError(error)) {
         alert("As alterações foram salvas localmente.");
       } else {
         console.error("Erro ao atualizar informações do parque:", error);
-        alert(`Erro ao salvar as informações:\n\n${error?.message || error}`);
+        alert(`Erro ao salvar as informações:\n\n${mensagemErro(error)}`);
       }
     } finally {
       setSalvando(false);

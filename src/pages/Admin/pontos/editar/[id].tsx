@@ -26,6 +26,19 @@ interface NovaImagemPreview {
     legenda: string;
 }
 
+function mensagemErro(error: unknown): string {
+    if (
+        typeof error === "object" &&
+        error !== null &&
+        "message" in error &&
+        typeof error.message === "string" &&
+        error.message
+    ) {
+        return error.message;
+    }
+    return String(error);
+}
+
 export default function EditarPontoInteresse() {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
@@ -47,7 +60,7 @@ export default function EditarPontoInteresse() {
     const imagensInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
-        let urlsParaLimpar: string[] = [];
+        const urlsParaLimpar: string[] = [];
 
         async function carregarDadosIniciais() {
             const idNumerico = Number(id);
@@ -135,7 +148,8 @@ export default function EditarPontoInteresse() {
             if (url) URL.revokeObjectURL(url);
 
             setImagensSalvasUrls((prev) => {
-                const { [img.id!]: _, ...resto } = prev;
+                const resto = { ...prev };
+                delete resto[img.id!];
                 return resto;
             });
         }
@@ -277,9 +291,9 @@ export default function EditarPontoInteresse() {
 
             alert("Ponto de interesse atualizado com sucesso!");
             navigate("/admin/pontos");
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error("Erro ao atualizar ponto:", error);
-            alert(`Erro ao atualizar: ${error?.message || error}`);
+            alert(`Erro ao atualizar: ${mensagemErro(error)}`);
         } finally {
             setSalvando(false);
         }

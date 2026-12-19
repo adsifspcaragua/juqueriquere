@@ -1,9 +1,9 @@
 // src/components/ui/Map/PointsLayer.tsx
 import { CircleMarker, Tooltip } from 'react-leaflet';
-import { type Feature } from 'geojson';
+import { type Feature, type Geometry } from 'geojson';
 
 interface PointsLayerProps {
-  points: Array<{ feature: Feature; trailId?: number; pointName: string }>;
+  points: Array<{ feature: Feature<Geometry>; trailId?: number; pointName: string }>;
   isPointHighlighted: (pointName?: string, trailId?: number) => boolean;
   onHover?: (event: React.MouseEvent<SVGElement>, trailId: number, ramalId?: string) => void;
   onClick?: (trailId: number, ramalId?: string) => void;
@@ -16,8 +16,9 @@ export default function PointsLayer({ points, isPointHighlighted, onHover, onCli
     <>
       {points.map((item, idx) => {
         const highlighted = isPointHighlighted(item.pointName, item.trailId);
-        
-        const coords = (item.feature.geometry as any).coordinates;
+        if (item.feature.geometry.type !== 'Point') return null;
+
+        const coords = item.feature.geometry.coordinates;
         const position: [number, number] = [coords[1], coords[0]]; 
 
         return (

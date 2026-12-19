@@ -11,19 +11,29 @@ interface QrCodeModalProps {
 }
 
 export default function QrCodeModal({ isOpen, onClose, path, title }: QrCodeModalProps) {
-    const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>("");
+    const [qrCodeData, setQrCodeData] = useState<{ path: string; dataUrl: string } | null>(null);
 
     useEffect(() => {
         // Só gera o QR Code se o modal estiver aberto e houver um path válido
-        if (isOpen && path) {
-            generateQrCode(path)
-                .then(setQrCodeDataUrl)
-                .catch(() => alert("Não foi possível gerar o QR Code."));
-        } else {
-            // Limpa o estado quando o modal fecha
-            setQrCodeDataUrl("");
-        }
+        if (!isOpen || !path) return;
+
+        let ativo = true;
+        generateQrCode(path)
+            .then((dataUrl) => {
+                if (ativo) setQrCodeData({ path, dataUrl });
+            })
+            .catch((error: unknown) => {
+                if (!ativo) return;
+                console.error("Erro ao gerar QR Code:", error);
+                alert("Não foi possível gerar o QR Code.");
+            });
+
+        return () => {
+            ativo = false;
+        };
     }, [isOpen, path]);
+
+    const qrCodeDataUrl = qrCodeData?.path === path ? qrCodeData.dataUrl : "";
 
     const handleDownload = () => {
         if (qrCodeDataUrl) {

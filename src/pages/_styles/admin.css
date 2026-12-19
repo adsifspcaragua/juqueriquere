@@ -280,6 +280,69 @@
     height: fit-content;
 }
 
+.accountPasskeyItem{
+    gap: 12px;
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid rgba(0, 138, 102, .2);
+    border-radius: 12px;
+    background: rgba(0, 138, 102, .05);
+}
+
+.accountPasskeyItem h5,
+.accountPasskeyItem p{
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.accountPasskeyItem h5{
+    color: var(--verdeEscuro);
+}
+
+.accountPasskeyItem p{
+    color: #4f625b;
+}
+
+.accountPasskeyActions{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.accountPasskeyInput{
+    width: 100%;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid rgba(0, 138, 102, .35);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, .85);
+    color: #26332e;
+    font: inherit;
+}
+
+.accountPasskeyInput:focus-visible{
+    outline: 2px solid var(--verdeEscuro);
+    outline-offset: 2px;
+}
+
+.accountPasskeyFeedback{
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.accountPasskeyFeedbackError{
+    background: #fff1f0;
+    color: #8a1c13 !important;
+}
+
+.accountPasskeyFeedbackSuccess{
+    background: rgba(203, 255, 241, .92);
+    color: #005c43 !important;
+}
+
 .adminSummaryGrid{
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));

@@ -30,7 +30,7 @@ export function useSync() {
   }, []);
 }
 
-export function syncImages() {
+export function useSyncImages() {
   useEffect(() => {
     async function run() {
       if (!navigator.onLine) return;

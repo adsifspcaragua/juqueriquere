@@ -595,7 +595,7 @@ export default function Sobre() {
         }
       }
     };
-  }, []);
+  }, [blobUrlsRef]);
 
   if (carregando && !sobre) {
     return (

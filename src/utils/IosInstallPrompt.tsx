@@ -1,29 +1,17 @@
 // IosInstallPrompt.tsx
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import SimpleButton from '../components/ui/buttons/SimpleButton';
 import share from '../assets/icons/share.webp';
 import add from '../assets/icons/add.webp';
-import icon from '../assets/icon.png'
+import icon from '../assets/icon.png';
+import { isPwaStandalone } from './pwa';
 
 export function IosInstallPrompt() {
-	const [showPrompt, setShowPrompt] = useState(false);
-
-	useEffect(() => {
-		// 1. Detecta se é um dispositivo Apple (iPhone/iPad)
-		const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-			(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-
-		// 2. Detecta se o app JÁ ESTÁ instalado (rodando em modo standalone)
-		const isStandalone = window.matchMedia('(display-mode: standalone)').matches ||
-			// @ts-ignore - Propriedade específica da Apple
-			window.navigator.standalone === true;
-
-		// Se for iOS e ainda não estiver instalado, mostra o aviso
-		if (isIos && !isStandalone) {
-			setShowPrompt(true);
-		}
-	}, []);
+	const [dismissed, setDismissed] = useState(false);
+	const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+		(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+	const showPrompt = isIos && !isPwaStandalone() && !dismissed;
 
 	if (!showPrompt) return null;
 
@@ -51,7 +39,7 @@ export function IosInstallPrompt() {
 								tema='dark'
 								raio='10'
 								icon='none'
-								onClick={() => setShowPrompt(false)}
+								onClick={() => setDismissed(true)}
 							>
 								Entendi
 							</SimpleButton>

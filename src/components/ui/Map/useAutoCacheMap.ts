@@ -83,8 +83,11 @@ export function useAutoCacheMap(center: [number, number], radiusMeters = 500) {
     }
 
     // Executa em segundo plano quando a CPU estiver ociosa
-    if ('requestIdleCallback' in window) {
-      (window as any).requestIdleCallback(() => prefetchTiles());
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (callback: () => void) => number;
+    };
+    if (idleWindow.requestIdleCallback) {
+      idleWindow.requestIdleCallback(() => prefetchTiles());
     } else {
       setTimeout(prefetchTiles, 1000);
     }
