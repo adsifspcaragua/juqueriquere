@@ -1,0 +1,27 @@
+name: Auto Empty Commit
+
+on:
+  push:
+    branches:
+      - 'master' # Trigger on pushes to the master branch
+      # - '**' # Uncomment to trigger on pushes to any branch
+
+permissions:
+  contents: write # Permite que o workflow faça push no repositório
+
+jobs:
+  empty_commit:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Create Empty Commit
+        run: |
+          git config --local user.name "FatalRestart"
+          git config --local user.email "fatalrestart1@gmail.com"
+          git commit --allow-empty -m "Auto commit after push"
+          git push origin ${{ github.ref_name }}
