@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - 'master' # Trigger on pushes to the master branch
-      # - '**' # Uncomment to trigger on pushes to any branch
+      - 'main' # Main
 
 permissions:
   contents: write # Permite que o workflow faça push no repositório
