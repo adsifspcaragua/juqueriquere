@@ -5,6 +5,7 @@ interface SkeletonProps {
     height?: string;
     borderRadius?: string;
     className?: string;
+    as?: "div" | "span";
 }
 
 interface PageSkeletonProps {
@@ -24,9 +25,12 @@ function Skeleton({
     height = "1rem",
     borderRadius = "8px",
     className = "",
+    as = "div",
 }: SkeletonProps) {
+    const Element = as;
+
     return (
-        <div
+        <Element
             className={`skeleton ${className}`}
             style={{
                 width,
@@ -239,6 +243,8 @@ export function TextSkeleton({
                     key={index}
                     width={index === lines - 1 ? "70%" : "100%"}
                     height="14px"
+                    as="span"
+                    className="textSkeleton"
                 />
             ))}
         </>

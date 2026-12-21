@@ -36,10 +36,17 @@
         opacity 0.25s ease;
 
     .btn{
-        padding: 15px 0;
+        padding: 15px 20px;
         background-color: transparent;
         color: var(--verdeEscuro);
         border-bottom: 1px solid var(--headerBackground);
+    }
+
+    @media (hover: hover){
+        .menuLinks .btn:hover{
+            background-color: rgba(0, 138, 102, .1);
+            border-radius: 8px;
+        }
     }
 }
 .menuWeb.open {
@@ -49,7 +56,6 @@
     transform: translateX(0);
 }
 .menuLinks{
-    padding: 0 20px;
     background-color: var(--verdeClaroTransparente);
     border-radius: 10px;
 

@@ -10,12 +10,37 @@
     border-radius: 20px;
     font-size: 16px;
     cursor: pointer;
+    transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
     
     img {
         width: 20px;
         height: 20px;
     }
 }
+
+@media (hover: hover){
+    .btn:not(:disabled):hover, button:not(:disabled):hover{
+        transform: translateY(-2px);
+        filter: brightness(1.05);
+        box-shadow: 0 4px 10px rgba(0, 0, 0, .16);
+    }
+}
+
+a:focus-visible .btn, button:focus-visible{
+    outline: 2px solid var(--verdeEscuro);
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce){
+    .btn, button{
+        transition: none;
+    }
+
+    .btn:not(:disabled):hover, button:not(:disabled):hover{
+        transform: none;
+    }
+}
+
 .btn-dark, .btn-none, button {
     background-color: var(--verdeEscuro);
     color: #fff;

@@ -34,6 +34,7 @@ header{
             background-position: center;
             background-size: 60%;
             cursor: pointer;
+            transition: .3s ease-in-out;
 
             font-weight: 500;
         }
@@ -50,7 +51,15 @@ header{
         #menu{background-image: url(../../assets/icons/Menu.webp);}
         #scanner:hover{background-image: url(../../assets/icons/QR-hover.webp);}
         #menu:hover{background-image: url(../../assets/icons/Menu-hover.webp);}
-        .navBtn:hover{background-color: var(--verdeClaro);}
+        .navBtn:hover{
+            background-color: var(--verdeClaro);
+        }
+        @media (hover: hover){
+            .navBtn:hover{transform: scale(1.06);}
+        }
+        @media (prefers-reduced-motion: reduce){
+            .navBtn{transition: none;}
+        }
     }
     .linhaVertical{
         min-height: 90%;

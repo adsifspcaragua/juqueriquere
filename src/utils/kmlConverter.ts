@@ -4,7 +4,7 @@ import { kml } from "@tmcw/togeojson";
 /**
  * Lê um arquivo KML e o converte para um objeto GeoJSON.
  */
-export async function convertKmlToGeoJson(file: File): Promise<any> {
+export async function convertKmlToGeoJson(file: File): Promise<ReturnType<typeof kml>> {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
 
@@ -16,7 +16,7 @@ export async function convertKmlToGeoJson(file: File): Promise<any> {
                 const geojsonConvertido = kml(xmlDoc);
                 
                 resolve(geojsonConvertido);
-            } catch (error) {
+            } catch {
                 reject(new Error("Erro ao fazer o parse do KML."));
             }
         };

@@ -1,77 +1,126 @@
-import React, { useState, useEffect, type ReactNode, isValidElement } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
+import '../styles/Carousel.css';
 
 interface CarouselProps {
   items: ReactNode[];
-  onChange?: (id: string | number) => void;
+  ariaLabel?: string;
+  itemWidth?: string;
+  gap?: number;
+  showControls?: boolean;
+  className?: string;
 }
 
-const Carousel = ({ items, onChange }: CarouselProps) => {
-  const [currentIndex, setCurrentIndex] = useState(0);
+export default function Carousel({
+  items,
+  ariaLabel = 'Carrossel',
+  itemWidth = '100%',
+  gap = 10,
+  showControls = true,
+  className = '',
+}: CarouselProps) {
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<number | null>(null);
+  const [canMovePrevious, setCanMovePrevious] = useState(false);
+  const [canMoveNext, setCanMoveNext] = useState(items.length > 1);
 
-  // Lógica para extrair o ID ou Index
   useEffect(() => {
-  if (!onChange) return;
+    const viewport = viewportRef.current;
+    if (!viewport) return;
 
-  const currentItem = items[currentIndex];
+    const updateControls = () => {
+      const tolerance = 2;
+      setCanMovePrevious(viewport.scrollLeft > tolerance);
+      setCanMoveNext(
+        viewport.scrollLeft + viewport.clientWidth < viewport.scrollWidth - tolerance,
+      );
+    };
 
-  if (isValidElement(currentItem)) {
-    const props = currentItem.props as { id?: string | number };
+    const handleScroll = () => {
+      if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+      frameRef.current = requestAnimationFrame(updateControls);
+    };
 
-    if (props.id !== undefined) {
-      onChange(props.id);
-    } else {
-      onChange(currentIndex);
-    }
-  } else {
-    // Caso seja apenas uma string ou número (não é um Element)
-    onChange(currentIndex);
-  }
-}, [currentIndex, items, onChange]);
+    updateControls();
+    viewport.addEventListener('scroll', handleScroll, { passive: true });
 
-  const nextItem = () => {
-    setCurrentIndex((prev) => (prev + 1 === items.length ? 0 : prev + 1));
+    const observer = new ResizeObserver(updateControls);
+    observer.observe(viewport);
+
+    return () => {
+      viewport.removeEventListener('scroll', handleScroll);
+      observer.disconnect();
+      if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+    };
+  }, [items.length]);
+
+  const move = (direction: -1 | 1) => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+
+    const firstItem = viewport.querySelector<HTMLElement>('.carouselSimpleItem');
+    const distance = firstItem?.getBoundingClientRect()?.width
+      ?? viewport.clientWidth;
+
+    viewport.scrollBy({
+      left: distance * direction + gap * direction,
+      behavior: 'smooth',
+    });
   };
 
-  const prevItem = () => {
-    setCurrentIndex((prev) => (prev === 0 ? items.length - 1 : prev - 1));
-  };
+  const style = {
+    '--carousel-item-width': itemWidth,
+    '--carousel-gap': `${gap}px`,
+  } as CSSProperties;
 
   return (
-    <div style={containerStyle}>
-      <button onClick={prevItem} style={buttonStyle}>❮</button>
-      
-      <div style={contentStyle}>
-        {items[currentIndex]}
+    <div className={`carouselSimple ${className}`.trim()} style={style}>
+      <div
+        ref={viewportRef}
+        className="carouselSimpleViewport"
+        role="region"
+        aria-label={ariaLabel}
+        aria-roledescription="carrossel"
+      >
+        {items.map((item, index) => (
+          <div
+            className="carouselSimpleItem"
+            role="group"
+            aria-label={`Item ${index + 1} de ${items.length}`}
+            key={index}
+          >
+            {item}
+          </div>
+        ))}
       </div>
 
-      <button onClick={nextItem} style={buttonStyle}>❯</button>
+      {showControls && items.length > 1 && (
+        <div className="carouselSimpleControls" aria-hidden="false">
+          <button
+            type="button"
+            className="carouselSimpleControl"
+            aria-label="Anterior"
+            disabled={!canMovePrevious}
+            onClick={() => move(-1)}
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            className="carouselSimpleControl"
+            aria-label="Próximo"
+            disabled={!canMoveNext}
+            onClick={() => move(1)}
+          >
+            ›
+          </button>
+        </div>
+      )}
     </div>
   );
-};
-
-// Estilos básicos inline para demonstração
-const containerStyle: React.CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: '1rem',
-  padding: '1rem',
-  border: '1px solid #ddd',
-  borderRadius: '8px',
-  width: 'fit-content'
-};
-
-const contentStyle: React.CSSProperties = {
-  minWidth: '200px',
-  textAlign: 'center',
-  fontSize: '1.2rem'
-};
-
-const buttonStyle: React.CSSProperties = {
-  cursor: 'pointer',
-  padding: '8px 12px',
-  borderRadius: '50%',
-  border: '1px solid #ccc',
-  background: '#fff'
-};
-
-export default Carousel;
+}

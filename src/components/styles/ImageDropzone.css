@@ -1,0 +1,57 @@
+.imageDropzone {
+  width: 100%;
+  min-height: 120px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 18px;
+  border: 2px dashed var(--verdeEscuro);
+  border-radius: 14px;
+  background: rgba(203, 255, 241, 0.35);
+  color: var(--verdeEscuro);
+  text-align: center;
+  cursor: pointer;
+  transition: 160ms ease;
+  transition-property: border-color, background-color, transform, box-shadow;
+}
+
+.imageDropzone strong,
+.imageDropzone small {
+  color: inherit;
+}
+
+.imageDropzone input {
+  display: none;
+}
+
+.imageDropzoneIcon {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--verdeEscuro);
+  color: #fff;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.imageDropzone:hover,
+.imageDropzone.isDragging {
+  border-color: #fff;
+  background: rgba(203, 255, 241, 0.75);
+  box-shadow: 0 8px 24px rgba(0, 138, 102, 0.18);
+  transform: translateY(-2px);
+}
+
+.imageDropzone.isDragging {
+  border-style: solid;
+}
+
+.imageDropzone.isDisabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}

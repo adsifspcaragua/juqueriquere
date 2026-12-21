@@ -1,10 +1,15 @@
-import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { db, type ImagemDB, type TrilhaDB } from "../../../../lib/dexie.ts";
-import { supabase } from "../../../../lib/services/crud";
+import { deleteById, supabase } from "../../../../lib/services/crud";
+import { deletarImagens } from "../../../../lib/services/images.ts";
 
 import SimpleButton from "../../../../components/ui/buttons/SimpleButton.tsx";
-import DraggableCarousel from "../../../../components/ui/DraggableCarousel.tsx";
+import { icons } from "../../../../components/ui/icons";
+import ImageEditCarousel, {
+    ImageEditCarouselAltText,
+} from "../../../../components/ui/ImageEditCarousel";
 import AutoResizeTextarea from "../../../../utils/AutoResizeTextarea.tsx";
 import Map from "../../../../components/ui/Map/Map.tsx";
 
@@ -12,16 +17,33 @@ import { convertToWebP, fileToBase64 } from "../../../../utils/imageConverter.ts
 import { convertKmlToGeoJson } from "../../../../utils/kmlConverter.ts";
 import { uploadImagem } from "../../../../lib/services/images.ts";
 import ProtectedRoute from "../../../../components/Protected.tsx";
+import type { FeatureCollection, Geometry } from "geojson";
 
 import '../../../_styles/admin.css';
 
+function mensagemErro(error: unknown): string {
+    if (
+        typeof error === "object" &&
+        error !== null &&
+        "message" in error &&
+        typeof error.message === "string" &&
+        error.message
+    ) {
+        return error.message;
+    }
+    return String(error);
+}
+
 export default function EditarTrilha() {
     const { id } = useParams();
-    const [trilha, setTrilha] = useState<any>(null);
+    const navigate = useNavigate();
+    const [trilha, setTrilha] = useState<TrilhaDB | null>(null);
     const [carregando, setCarregando] = useState(false);
+    const [excluindo, setExcluindo] = useState(false);
+    const [modalDelete, setModalDelete] = useState(false);
 
     // Estados para o KML/GeoJSON e Cor
-    const [geojsonTrilha, setGeojsonTrilha] = useState<any>(null);
+    const [geojsonTrilha, setGeojsonTrilha] = useState<FeatureCollection<Geometry | null> | null>(null);
     const [nomeArquivoKml, setNomeArquivoKml] = useState<string | null>(null);
     const [corIdentificacao, setCorIdentificacao] = useState("#000000");
 
@@ -33,6 +55,8 @@ export default function EditarTrilha() {
     const [novasImagens, setNovasImagens] = useState<File[]>([]);
     const [novasImagensBase64, setNovasImagensBase64] = useState<string[]>([]);
     const [novasImagensLegendas, setNovasImagensLegendas] = useState<string[]>([]);
+    const rotaInputRef = useRef<HTMLInputElement>(null);
+    const imagensInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         async function load() {
@@ -61,13 +85,13 @@ export default function EditarTrilha() {
                     await db.trilhas.put(data as TrilhaDB);
                 }
 
-                setTrilha(data);
+                setTrilha(data ?? null);
 
                 if (data?.cor_identificacao) {
                     setCorIdentificacao(data.cor_identificacao);
                 }
 
-                if (data?.geometria) {
+                if (data?.geometria && "features" in data.geometria) {
                     setGeojsonTrilha(data.geometria);
                 }
 
@@ -107,9 +131,7 @@ export default function EditarTrilha() {
     function handleRemoveLine(indexToRemove: number) {
         if (!geojsonTrilha) return;
 
-        const novasFeatures = geojsonTrilha.features.filter(
-            (_: any, idx: number) => idx !== indexToRemove
-        );
+        const novasFeatures = geojsonTrilha.features.filter((_, idx) => idx !== indexToRemove);
 
         if (novasFeatures.length === 0) {
             setGeojsonTrilha(null);
@@ -130,17 +152,15 @@ export default function EditarTrilha() {
         try {
             const geojsonConvertido = await convertKmlToGeoJson(file);
             setGeojsonTrilha(geojsonConvertido);
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error(error);
-            alert(error.message);
+            alert(mensagemErro(error));
             setNomeArquivoKml(null);
         }
     }
 
-    async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-        if (!e.target.files) return;
-
-        const files = Array.from(e.target.files);
+    async function handleFiles(files: File[]) {
+        if (files.length === 0) return;
 
         try {
             const novosBase64 = await Promise.all(files.map(fileToBase64));
@@ -324,11 +344,55 @@ export default function EditarTrilha() {
             }
 
             alert("Trilha atualizada com sucesso!");
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error("Erro ao atualizar trilha:", error);
-            alert(`Erro ao atualizar: ${error?.message || error}`);
+            alert(`Erro ao atualizar: ${mensagemErro(error)}`);
         } finally {
             setCarregando(false);
+        }
+    }
+
+    async function excluirTrilha() {
+        if (!trilha || !id || Number.isNaN(Number(id))) return;
+
+        setExcluindo(true);
+
+        try {
+            const idNumerico = Number(id);
+            const { data: imagensSupabase, error: erroImagens } = await supabase
+                .from("imagens")
+                .select("id, caminho_arquivo")
+                .eq("trilha_id", idNumerico);
+
+            if (erroImagens) throw erroImagens;
+
+            const imagens = imagensSupabase || [];
+            const caminhosStorage = imagens
+                .map((imagem) => imagem.caminho_arquivo)
+                .filter((caminho): caminho is string => Boolean(caminho));
+
+            if (caminhosStorage.length > 0) {
+                await deletarImagens(caminhosStorage);
+            }
+
+            if (imagens.length > 0) {
+                const idsImagens = imagens.map((imagem) => imagem.id);
+                for (const idImagem of idsImagens) {
+                    await deleteById("imagens", idImagem);
+                }
+                await db.imagens.bulkDelete(idsImagens);
+            }
+
+            await deleteById("trilhas", idNumerico);
+            await db.trilhas.delete(idNumerico);
+            setModalDelete(false);
+            navigate("/admin/trilhas");
+        } catch (error) {
+            console.error("Erro ao excluir trilha e suas imagens:", error);
+            const mensagem = error instanceof Error ? error.message : String(error);
+            alert(`Erro ao excluir trilha: ${mensagem}`);
+        } finally {
+            setExcluindo(false);
         }
     }
 
@@ -350,6 +414,22 @@ export default function EditarTrilha() {
                 <h1>Editar {trilha.nome}</h1>
 
                 <form className="card vertical gap15" onSubmit={handleSubmit}>
+                    <div className="editFormActions">
+                        <button type="submit" disabled={carregando || excluindo}>
+                            <img src={icons.dark.Save} alt="" />
+                            {carregando ? "Salvando..." : "Salvar alterações"}
+                        </button>
+                        <button
+                            type="button"
+                            className="btn-red"
+                            onClick={() => setModalDelete(true)}
+                            disabled={carregando || excluindo}
+                        >
+                            <img src={icons.dark.Trash} alt="" />
+                            Excluir trilha
+                        </button>
+                    </div>
+
                     <div className="desktopWrap">
                         <div className="vertical gap15">
                             <div className="vertical gap5">
@@ -405,91 +485,148 @@ export default function EditarTrilha() {
                             </div>
                         </div>
                         <div className="vertical gap15">
-                            <div className="vertical gap5" style={{ background: "#f0f8ff", padding: "10px", borderRadius: "8px", border: "1px dashed #ccc" }}>
-                                <label>Atualizar Arquivo de Rota (KML):</label>
-                                <input type="file" accept=".kml" onChange={handleKmlChange} disabled={carregando} />
-                                {nomeArquivoKml ? (
-                                    <p style={{ fontSize: "0.9rem", color: "green", margin: 0 }}>
-                                        Novo arquivo: {nomeArquivoKml} carregado ({geojsonTrilha?.features?.length || 0} linha(s) encontrada(s)).
-                                    </p>
-                                ) : geojsonTrilha ? (
-                                    <p style={{ fontSize: "0.9rem", color: "#555", margin: 0 }}>
-                                        Rota atual carregada ({geojsonTrilha?.features?.length || 0} linha(s)).
-                                    </p>
-                                ) : null}
-                            </div>
-                            {geojsonTrilha && (
-                                <div className="vertical gap5">
-                                    <label>
-                                        <strong>Pré-visualização da Rota:</strong>
-                                        <span style={{ fontSize: "0.85rem", color: "#666", marginLeft: "8px" }}>
-                                            (Clique em uma linha para removê-la)
-                                        </span>
-                                    </label>
-                                    <div style={{ height: "380px", width: "100%" }}>
-                                        <Map
-                                            previewGeoJson={geojsonTrilha}
-                                            previewColor={corIdentificacao}
-                                            onDeleteLine={handleRemoveLine}
+                            <div className="vertical gap5">
+                                <label className="routeSectionLabel">Rota</label>
+                                <div className="routeFileUpload">
+                                    <div className="imageUploadHeader">
+                                        <div className="imageUploadSummary">
+                                            <span>Arquivo de rota (KML)</span>
+                                            <p>Selecione um arquivo para atualizar a rota.</p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            className="imageUploadAddButton"
+                                            onClick={() => rotaInputRef.current?.click()}
+                                            disabled={carregando}
+                                            aria-label="Selecionar arquivo KML da rota"
+                                        >
+                                            <img src={icons.dark.PlusDark} alt="" />
+                                            Selecionar KML
+                                        </button>
+                                        <input
+                                            ref={rotaInputRef}
+                                            type="file"
+                                            accept=".kml"
+                                            onChange={handleKmlChange}
+                                            disabled={carregando}
+                                            hidden
                                         />
                                     </div>
+                                    {nomeArquivoKml ? (
+                                        <p className="routeFileStatus isNew">
+                                            Novo arquivo: {nomeArquivoKml} carregado ({geojsonTrilha?.features?.length || 0} linha(s) encontrada(s)).
+                                        </p>
+                                    ) : geojsonTrilha ? (
+                                        <p className="routeFileStatus">
+                                            Rota atual carregada ({geojsonTrilha?.features?.length || 0} linha(s)).
+                                        </p>
+                                    ) : (
+                                        <p className="routeFileStatus">Nenhuma rota carregada.</p>
+                                    )}
+                                    {geojsonTrilha && (
+                                        <div className="vertical gap5">
+                                            <label>
+                                                <strong>Pré-visualização da Rota:</strong>
+                                                <span style={{ fontSize: "0.85rem", color: "#666", marginLeft: "8px" }}>
+                                                    (Clique em uma linha para removê-la)
+                                                </span>
+                                            </label>
+                                            <div style={{ height: "380px", width: "100%" }}>
+                                                <Map
+                                                    previewGeoJson={geojsonTrilha}
+                                                    previewColor={corIdentificacao}
+                                                    onDeleteLine={handleRemoveLine}
+                                                />
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
-                            )}
-                            <div className="vertical gap15">
-                                <div className="vertical gap5" id="file">
-                                    <label>Adicionar novas imagens:</label>
-                                    <input type="file" accept="image/*" multiple onChange={handleFileChange} disabled={carregando} />
+                            </div>
+                            <div className="vertical gap15 imageUploadSection">
+                                <div className="imageUploadHeader">
+                                    <div className="imageUploadSummary">
+                                        <span>Imagens da trilha</span>
+                                        <p>
+                                            {totalImagens} {totalImagens === 1 ? "imagem cadastrada" : "imagens cadastradas"}
+                                        </p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        className="imageUploadAddButton"
+                                        onClick={() => imagensInputRef.current?.click()}
+                                        disabled={carregando}
+                                        aria-label="Adicionar imagens à trilha"
+                                    >
+                                        <img src={icons.dark.PlusDark} alt="" />
+                                        Adicionar
+                                    </button>
+                                    <input
+                                        ref={imagensInputRef}
+                                        type="file"
+                                        accept="image/*"
+                                        multiple
+                                        onChange={(event) => {
+                                            void handleFiles(Array.from(event.target.files ?? []));
+                                            event.target.value = "";
+                                        }}
+                                        disabled={carregando}
+                                        hidden
+                                    />
                                 </div>
                                 {totalImagens > 0 && (
                                     <div className="vertical gap5">
-                                        <p><strong>{totalImagens} imagem(ns) nesta trilha:</strong></p>
-                                        <DraggableCarousel
+                                        <ImageEditCarousel
+                                            disabled={carregando}
                                             items={[
-                                                ...imagensSalvas.map((img, idx) => (
-                                                    <div key={`salva-${img.id || idx}`} className="uploadPreview vertical gap5 carrosselCard">
-                                                        <img src={imagensSalvasUrls[img.id!] ?? ""} alt={img.legenda} />
-                                                        <button type="button" className="btn-red" onClick={() => handleRemoveSavedImage(img, idx)} disabled={carregando}>
-                                                            Excluir
-                                                        </button>
+                                                ...imagensSalvas.map((img, idx) => ({
+                                                    key: `salva-${img.id ?? idx}`,
+                                                    src: img.id != null ? imagensSalvasUrls[img.id] ?? "" : "",
+                                                    alt: img.legenda || "Imagem salva",
+                                                    removeLabel: `Excluir imagem ${idx + 1}`,
+                                                    onRemove: () => handleRemoveSavedImage(img, idx),
+                                                    details: (
                                                         <div className="vertical gap5">
                                                             <label>Texto alternativo:</label>
-                                                            <input
+                                                            <ImageEditCarouselAltText
                                                                 value={img.legenda ?? ""}
-                                                                onChange={(e) =>
+                                                                onChange={(value) =>
                                                                     handleSavedImageLegendChange(
                                                                         img.id!,
-                                                                        e.target.value
+                                                                        value
                                                                     )
                                                                 }
                                                                 required
                                                                 disabled={carregando}
                                                             />
                                                         </div>
-                                                    </div>
-                                                )),
-                                                ...novasImagens.map((file, idx) => (
-                                                    <div key={`nova-${idx}`} className="uploadPreview vertical gap5 carrosselCard">
-                                                        <img src={novasImagensBase64[idx]} alt={file.name} />
-                                                        <button type="button" onClick={() => handleRemoveNewImage(idx)} disabled={carregando}>
-                                                            Remover
-                                                        </button>
-                                                        <div className="vertical gap5">
-                                                            <label>Texto alternativo:</label>
-                                                            <input
-                                                                value={novasImagensLegendas[idx] ?? ""}
-                                                                onChange={(e) =>
-                                                                    handleNewImageLegendChange(
-                                                                        idx,
-                                                                        e.target.value
-                                                                    )
-                                                                }
-                                                                required
-                                                                disabled={carregando}
-                                                            />
-                                                        </div>
-                                                        <p>{file.name} (Nova)</p>
-                                                    </div>
-                                                ))
+                                                    ),
+                                                })),
+                                                ...novasImagens.map((file, idx) => ({
+                                                    key: `nova-${idx}`,
+                                                    src: novasImagensBase64[idx] ?? "",
+                                                    alt: file.name,
+                                                    removeLabel: `Remover imagem ${file.name}`,
+                                                    onRemove: () => handleRemoveNewImage(idx),
+                                                    details: (
+                                                        <>
+                                                            <div className="vertical gap5">
+                                                                <label>Texto alternativo:</label>
+                                                                <ImageEditCarouselAltText
+                                                                    value={novasImagensLegendas[idx] ?? ""}
+                                                                    onChange={(value) =>
+                                                                        handleNewImageLegendChange(
+                                                                            idx,
+                                                                            value
+                                                                        )
+                                                                    }
+                                                                    required
+                                                                    disabled={carregando}
+                                                                />
+                                                            </div>
+                                                            <p>{file.name} (Nova)</p>
+                                                        </>
+                                                    ),
+                                                })),
                                             ]}
                                         />
                                     </div>
@@ -498,13 +635,37 @@ export default function EditarTrilha() {
                         </div>
                     </div>
 
-                    <div className="btnFull">
-                        <button type="submit" disabled={carregando}>
-                            {carregando ? "Salvando alterações..." : "Salvar alterações"}
-                        </button>
-                    </div>
                 </form>
             </section>
+
+            {modalDelete &&
+                createPortal(
+                    <div className="modal vertical center editFormDeleteModal">
+                        <div className="modal-content card vertical gap15">
+                            <h2>Excluir trilha {trilha.nome}?</h2>
+                            <p>Esta ação não pode ser revertida e apagará todas as imagens associadas.</p>
+                            <div className="horizontal btnFull gap15">
+                                <button
+                                    type="button"
+                                    className="btn-dark"
+                                    onClick={() => setModalDelete(false)}
+                                    disabled={excluindo}
+                                >
+                                    Manter
+                                </button>
+                                <button
+                                    type="button"
+                                    className="btn-red"
+                                    onClick={excluirTrilha}
+                                    disabled={excluindo}
+                                >
+                                    {excluindo ? "Excluindo..." : "Excluir"}
+                                </button>
+                            </div>
+                        </div>
+                    </div>,
+                    document.body
+                )}
         </ProtectedRoute>
     );
 }

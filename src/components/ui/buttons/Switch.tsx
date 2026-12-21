@@ -9,11 +9,11 @@ interface SwitchProps {
 }
 
 export default function Switch({ options, onChange, value, style }: SwitchProps) {
-    const styleClass = {
+    const styleClass: Record<string, string> = {
         "dark": "switch-dark",
         "traced": "switch-traced",
         "traced-dark": "switch-traced-dark"
-    } as any;
+    };
     style = style && styleClass[style] ? styleClass[style] : 'switch';
     return(
         <div className={'horizontal '+ style}>

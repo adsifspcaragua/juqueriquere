@@ -8,9 +8,21 @@ import Menu from './Menu';
 import '../styles/Header.css';
 
 export default function Header() {
-    const [openScanner, setOpenScanner] = useState(false);
-    const [openMenu, setOpenMenu] = useState(false);
     const location = useLocation();
+    const [openScanner, setOpenScanner] = useState(false);
+    const [menuState, setMenuState] = useState({
+        pathname: location.pathname,
+        open: false,
+    });
+    const openMenu = menuState.pathname === location.pathname && menuState.open;
+
+    function closeMenu() {
+        setMenuState({ pathname: location.pathname, open: false });
+    }
+
+    function toggleMenu() {
+        setMenuState({ pathname: location.pathname, open: !openMenu });
+    }
 
     useEffect(() => {
         if (openMenu) {
@@ -31,10 +43,6 @@ export default function Header() {
             };
         }
     }, [openMenu]);
-
-    useEffect(() => {
-        setOpenMenu(false);
-    }, [location.pathname]);
 
     useEffect(() => {
 		if (openScanner) {
@@ -86,7 +94,7 @@ export default function Header() {
                         <div
                             className={`navBtn ${openMenu ? 'active' : ''}`}
                             id="menu"
-                            onClick={() => setOpenMenu(!openMenu)}
+                            onClick={toggleMenu}
                         ></div>
                     </div>
                 </nav>
@@ -120,14 +128,14 @@ export default function Header() {
                     <SimpleButton
                         tema='none'
                         icon='Menu'
-                        onClick={() => setOpenMenu(!openMenu)}
+                        onClick={toggleMenu}
                     />
                 </nav>
             </div>
 
             <Menu
                 ativo={openMenu}
-                onChoice={() => setOpenMenu(false)}
+                onChoice={closeMenu}
             />
 
             <Scanner

@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "../../../../lib/services/crud";
 import { db, type ImagemDB } from "../../../../lib/dexie.ts";
+import type { PontoInteresseDB } from "../../../../lib/dexie.ts";
 import { createRecord } from "../../../../lib/services/crud.ts";
 import { uploadImagem } from "../../../../lib/services/images.ts";
 import { convertToWebP } from "../../../../utils/imageConverter.ts";
 
 import SimpleButton from "../../../../components/ui/buttons/SimpleButton.tsx";
+import { icons } from "../../../../components/ui/icons";
 import DraggableCarousel from "../../../../components/ui/DraggableCarousel.tsx";
 import AutoResizeTextarea from "../../../../utils/AutoResizeTextarea.tsx";
 import Map from "../../../../components/ui/Map/Map.tsx";
@@ -18,8 +20,26 @@ interface Trilha {
     nome: string;
 }
 
+type PontoInteresseCriado = Omit<PontoInteresseDB, "trilha_id"> & {
+    trilha_id: number | null;
+};
+
+function mensagemErro(error: unknown): string {
+    if (
+        typeof error === "object" &&
+        error !== null &&
+        "message" in error &&
+        typeof error.message === "string" &&
+        error.message
+    ) {
+        return error.message;
+    }
+    return String(error);
+}
+
 export default function CadastrarPontoInteresse() {
     const formRef = useRef<HTMLFormElement>(null);
+    const imagensInputRef = useRef<HTMLInputElement>(null);
 
     const [trilhas, setTrilhas] = useState<Trilha[]>([]);
     const [trilhaSelecionada, setTrilhaSelecionada] = useState<number | null>(null);
@@ -52,19 +72,8 @@ export default function CadastrarPontoInteresse() {
         carregarTrilhas();
     }, []);
 
-    function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-        if (!e.target.files) return;
-
-        const files = Array.from(e.target.files);
-        const newUrls = files.map((file) => URL.createObjectURL(file));
-
-        setImagensSelecionadas((prev) => [...prev, ...files]);
-        setPreviewUrls((prev) => [...prev, ...newUrls]);
-    }
-
     function handleRemoveImage(indexToRemove: number) {
         URL.revokeObjectURL(previewUrls[indexToRemove]);
-
         setImagensSelecionadas((prev) => prev.filter((_, idx) => idx !== indexToRemove));
         setPreviewUrls((prev) => prev.filter((_, idx) => idx !== indexToRemove));
     }
@@ -100,10 +109,10 @@ export default function CadastrarPontoInteresse() {
                 longitude: formData.get("longitude") ? Number(formData.get("longitude")) : null,
             };
 
-            const novoPonto = await createRecord<any>("pontos_interesse", dadosPontoSupabase);
+            const novoPonto = await createRecord<PontoInteresseCriado>("pontos_interesse", dadosPontoSupabase);
             if (!novoPonto) throw new Error("Não foi possível criar o ponto de interesse.");
 
-            await db.pontos_interesse.put(novoPonto);
+            await db.pontos_interesse.put(novoPonto as PontoInteresseDB);
 
             if (imagensSelecionadas.length > 0) {
                 for (let index = 0; index < imagensSelecionadas.length; index++) {
@@ -118,7 +127,7 @@ export default function CadastrarPontoInteresse() {
                     // Upload para o Storage do Supabase
                     await uploadImagem(blobWebP, caminho);
 
-                    const registroImagem = await createRecord<any>("imagens", {
+                    const registroImagem = await createRecord<ImagemDB>("imagens", {
                         trilha_id: null,
                         ponto_interesse_id: novoPonto.id,
                         caminho_arquivo: caminho,
@@ -146,12 +155,22 @@ export default function CadastrarPontoInteresse() {
             setPreviewUrls([]);
             setPreviewAtivo(false);
 
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error("Erro ao cadastrar ponto de interesse:", error);
-            alert(`Erro ao cadastrar: ${error?.message || error}`);
+            alert(`Erro ao cadastrar: ${mensagemErro(error)}`);
         } finally {
             setCarregando(false);
         }
+    }
+
+    function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+        const files = Array.from(e.target.files ?? []);
+        if (files.length === 0) return;
+
+        const newUrls = files.map((file) => URL.createObjectURL(file));
+        setImagensSelecionadas((prev) => [...prev, ...files]);
+        setPreviewUrls((prev) => [...prev, ...newUrls]);
+        e.target.value = "";
     }
 
     const nomeTrilhaSelecionada = trilhas.find((t) => t.id === trilhaSelecionada)?.nome || "Nenhuma Trilha";
@@ -302,20 +321,36 @@ export default function CadastrarPontoInteresse() {
                     </div>
 
                     <div className="vertical gap15">
-                        <div className="vertical gap5" id="file">
-                            <label>Imagens do Ponto de Interesse:</label>
+                        <div className="imageUploadHeader">
+                            <div className="imageUploadSummary">
+                                <span>Imagens do ponto</span>
+                                <p>
+                                    {imagensSelecionadas.length} {imagensSelecionadas.length === 1 ? "imagem selecionada" : "imagens selecionadas"}
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                className="imageUploadAddButton"
+                                onClick={() => imagensInputRef.current?.click()}
+                                disabled={carregando}
+                                aria-label="Adicionar imagens ao ponto"
+                            >
+                                <img src={icons.dark.PlusDark} alt="" />
+                                Adicionar
+                            </button>
                             <input
+                                ref={imagensInputRef}
                                 type="file"
                                 accept="image/*"
                                 multiple
                                 onChange={handleFileChange}
                                 disabled={carregando}
+                                hidden
                             />
                         </div>
 
                         {imagensSelecionadas.length > 0 && (
                             <div className="vertical gap5">
-                                <p><strong>{imagensSelecionadas.length} imagem(ns) selecionada(s):</strong></p>
                                 <DraggableCarousel
                                     items={imagensSelecionadas.map((file, idx) => (
                                         <div key={idx} className="uploadPreview vertical gap5 carrosselCard">

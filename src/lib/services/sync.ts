@@ -281,6 +281,45 @@ export async function obterCapa(
   tipo: TipoEntidade,
   id: number
 ): Promise<string | null> {
-  const imagens = await obterImagensPorEntidade(tipo, id);
-  return imagens[0] ?? null;
+  const campoBusca = getCampoBusca(tipo);
+  const idNumerico = Number(id);
+
+  try {
+    const imagemLocal = await db.imagens
+      .where(campoBusca)
+      .equals(idNumerico)
+      .filter((imagem) =>
+        Boolean(imagem.caminho_arquivo) ||
+        (imagem.arquivo instanceof Blob && imagem.arquivo.size > 0)
+      )
+      .first();
+
+    const urlLocal = imagemLocal ? extrairUrlImagem(imagemLocal) : null;
+    if (urlLocal) return urlLocal;
+    if (!navigator.onLine) return null;
+
+    const { data: imagensRemotas, error } = await supabase
+      .from("imagens")
+      .select("*")
+      .eq(campoBusca, idNumerico)
+      .order("id", { ascending: true })
+      .limit(1);
+
+    if (error) {
+      console.error(`Erro ao buscar capa da entidade ${tipo} (${id}):`, error);
+      return null;
+    }
+
+    const imagemRemota = imagensRemotas?.[0];
+    if (!imagemRemota) return null;
+
+    const arquivo = await baixarImagem(imagemRemota.caminho_arquivo);
+    const imagem = { ...imagemRemota, arquivo };
+    await db.imagens.put(imagem);
+
+    return extrairUrlImagem(imagem);
+  } catch (error) {
+    console.error(`Erro ao buscar capa da entidade ${tipo} (${id}):`, error);
+    return null;
+  }
 }

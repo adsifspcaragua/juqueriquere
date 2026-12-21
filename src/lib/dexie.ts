@@ -1,5 +1,6 @@
 import Dexie from "dexie";
 import type { Table } from "dexie";
+import type { GeoJSON, Geometry } from "geojson";
 
 export interface PontoInteresseDB {
   id: number;
@@ -31,7 +32,7 @@ export interface TrilhaDB {
   pontos_interesse: PontoInteresseDB[];
   ramais: RamalDB[];
   pontos_no_mapa: number[];
-  geometria?: any;
+  geometria?: GeoJSON<Geometry | null> | null;
 }
 
 export interface InformacaoParqueDB {
@@ -60,7 +61,6 @@ export interface SobreDB {
 
   descricao: string;
   descricao_banner_inicio?: string | null;
-  area: string;
 
   acessibilidade_titulo: string;
   acessibilidade_descricao: string;

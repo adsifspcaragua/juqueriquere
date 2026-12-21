@@ -11,7 +11,7 @@ type LineData = {
 };
 
 // Função auxiliar para verificar se a geometria é uma linha
-const isLineGeometry = (geom?: Geometry | null): boolean => {
+const isLineGeometry = (geom?: Geometry | null): geom is Geometry => {
   if (!geom) return false;
   return geom.type === 'LineString' || geom.type === 'MultiLineString';
 };
@@ -63,13 +63,13 @@ export function useMapData(
 
     trilhas.forEach(t => {
       if (t.geometria && t.id) {
-        let features: Feature<Geometry>[] = [];
+        let features: Feature<Geometry | null>[] = [];
 
-        if (t.geometria.type === 'FeatureCollection' && Array.isArray(t.geometria.features)) {
+        if ('features' in t.geometria && Array.isArray(t.geometria.features)) {
           features = t.geometria.features;
-        } else if (t.geometria.type === 'Feature') {
+        } else if ('geometry' in t.geometria) {
           features = [t.geometria];
-        } else if (t.geometria.type) {
+        } else if ('coordinates' in t.geometria || 'geometries' in t.geometria) {
           features = [{
             type: 'Feature',
             geometry: t.geometria,
@@ -79,7 +79,7 @@ export function useMapData(
 
         // Filtra estritamente apenas os elementos que são linhas
         features
-          .filter(feat => isLineGeometry(feat.geometry))
+          .filter((feat): feat is Feature<Geometry> => isLineGeometry(feat.geometry))
           .forEach(feat => {
             const featureComPropriedades: Feature<Geometry> = {
               ...feat,

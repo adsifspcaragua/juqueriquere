@@ -1,3 +1,7 @@
+.mapa{
+  aspect-ratio: auto;
+}
+
 .mapa svg{
   border-radius: 10px;
 }
@@ -24,6 +28,36 @@ svg:has(.path:hover) .path:not(:hover) {
 }
 #pontosList{
   gap: 10px;
+}
+
+.mapaTrilhasCarousel .carrosselContainer .carrosselFade#left,
+.mapaTrilhasCarousel .carrosselContainer .carrosselFade#right{
+  background-image: none;
+}
+
+.mapa > div{
+  height: min(65dvh, 620px) !important;
+  min-height: 0 !important;
+  max-height: calc(100dvh - 180px);
+}
+
+.mapaTrilhasCarousel .cardTrilha:focus-visible{
+  transform: scale(.97);
+  box-shadow: none;
+}
+
+@media (hover: hover){
+  .mapaTrilhasCarousel .cardTrilha:hover{
+    transform: scale(.97);
+    box-shadow: none;
+  }
+}
+
+@media (max-width: 850px){
+  .mapa > div{
+    height: min(55dvh, 480px) !important;
+    max-height: calc(100dvh - 200px);
+  }
 }
 
 @media (width > 850px){

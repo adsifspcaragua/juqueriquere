@@ -2,21 +2,17 @@ import { useState, useEffect } from 'react';
 import SimpleButton from '../components/ui/buttons/SimpleButton';
 import { createPortal } from "react-dom";
 import icon from '../assets/icon.png';
-
-export async function solicitarPersistencia() {
-	if (navigator.storage && navigator.storage.persist) {
-		const isPersisted = await navigator.storage.persist();
-		console.log(`Armazenamento persistente: ${isPersisted ? "concedido" : "negado"}`);
-	}
-}
+import { solicitarPersistencia } from './pwa';
+import type { BeforeInstallPromptEvent } from './pwa';
 
 export function InstallPrompt() {
-	const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+	const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
 	const [showBanner, setShowBanner] = useState(false);
 
 	useEffect(() => {
 		const handleBeforeInstallPrompt = (e: Event) => {
-			setDeferredPrompt(e);
+			e.preventDefault();
+			setDeferredPrompt(e as BeforeInstallPromptEvent);
 
 			const hidePrompt = localStorage.getItem('hideInstallPrompt');
 			const bannerFechadoNestaSessao = sessionStorage.getItem('bannerFechadoTemporariamente');

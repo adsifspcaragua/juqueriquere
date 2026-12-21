@@ -28,14 +28,286 @@
   animation: sobre-loading-spin 0.9s linear infinite;
 }
 
+.sobrePage {
+  gap: clamp(28px, 4vw, 48px);
+  padding-bottom: clamp(48px, 7vw, 88px);
+}
+
+.sobreIntroGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  align-items: stretch;
+  gap: clamp(18px, 3vw, 28px);
+}
+
+.sobrePublicPanel {
+  min-width: 0;
+  padding: clamp(20px, 3vw, 32px);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 20px;
+  background: rgba(0, 68, 51, 0.32);
+  box-shadow: 0 14px 36px rgba(0, 50, 37, 0.18);
+  backdrop-filter: blur(10px);
+}
+
+.sobreIntroText {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+}
+
+.sobreEyebrow {
+  color: #b9f4e3;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.sobreIntroText h1 {
+  max-width: 640px;
+  font-size: clamp(28px, 4vw, 44px);
+  line-height: 1.15;
+}
+
+.sobreIntroDescription,
+.sobrePanelDescription {
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 15px;
+  line-height: 1.75;
+}
+
+.sobreGalleryPanel {
+  justify-content: space-between;
+}
+
+.sobreGalleryPanel.isEmpty {
+  align-self: start;
+  justify-content: flex-start;
+}
+
+.sobreSectionHeading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.sobreSectionHeading h2,
+.sobreAccessibilityPanel h2 {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(22px, 3vw, 30px);
+  line-height: 1.2;
+}
+
+.sobreSectionHeading p {
+  margin-top: 6px;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.sobreCarouselShell {
+  --sobre-fade-size: 38px;
+  position: relative;
+  min-width: 0;
+}
+
+#sobre .sobreFadeCarousel.hasOverflowLeft:not(.hasOverflowRight) {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--sobre-fade-size));
+  mask-image: linear-gradient(to right, transparent, #000 var(--sobre-fade-size));
+}
+
+#sobre .sobreFadeCarousel.hasOverflowRight:not(.hasOverflowLeft) {
+  -webkit-mask-image: linear-gradient(to left, transparent, #000 var(--sobre-fade-size));
+  mask-image: linear-gradient(to left, transparent, #000 var(--sobre-fade-size));
+}
+
+#sobre .sobreFadeCarousel.hasOverflowLeft.hasOverflowRight {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--sobre-fade-size),
+    #000 calc(100% - var(--sobre-fade-size)),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--sobre-fade-size),
+    #000 calc(100% - var(--sobre-fade-size)),
+    transparent
+  );
+}
+
+#sobre .sobreFadeCarousel {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0 18px 10px !important;
+  scroll-padding-inline: 18px;
+}
+
+.sobreCarouselArrow {
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  transform: translateY(-50%);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 50%;
+  background: rgba(203, 255, 241, 0.9);
+  box-shadow: 0 3px 12px rgba(0, 40, 30, 0.28);
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.sobreCarouselArrow:hover {
+  transform: translateY(-50%) scale(1.06);
+  background: #fff;
+}
+
+.sobreCarouselArrow:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+.sobreCarouselArrow > svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: var(--verdeEscuro);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+}
+
+.sobreCarouselArrowLeft {
+  left: 6px;
+}
+
+.sobreCarouselArrowRight {
+  right: 6px;
+}
+
+.sobrePublicSection,
+.sobreVisitSection {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  padding: 0;
+}
+
+.sobreAccessibilityPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sobreAccessibilityPanel .sobreEyebrow {
+  margin: 0;
+}
+
+.sobreEmptyState {
+  margin: 0;
+  padding: 22px;
+  border: 1px dashed rgba(255, 255, 255, 0.36);
+  border-radius: 14px;
+  background: rgba(0, 68, 51, 0.2);
+  color: rgba(255, 255, 255, 0.82);
+  text-align: center;
+}
+
+.sobreVisitCard {
+  min-width: 0;
+  min-height: 260px;
+  justify-content: space-between;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 12px 28px rgba(0, 50, 37, 0.18);
+}
+
+.sobreVisitCard h3 {
+  font-size: clamp(18px, 2vw, 24px);
+  line-height: 1.25;
+}
+
+.sobrePublicSection .espacoCard .fade h3 {
+  color: #fff;
+  font-size: clamp(17px, 2vw, 23px);
+  line-height: 1.2;
+  text-shadow: 0 0 10px rgba(0, 0, 0, 0.6);
+}
+
+.sobreVisitCard p {
+  line-height: 1.6;
+}
+
 @keyframes sobre-loading-spin {
   to {
     transform: rotate(360deg);
   }
 }
 
+@media (max-width: 850px) {
+  .sobreIntroGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sobreIntroText {
+    min-height: 220px;
+  }
+
+  .sobreVisitCard {
+    min-height: 220px;
+  }
+}
+
+@media (max-width: 600px) {
+  .sobrePage {
+    gap: 26px;
+  }
+
+  .sobreCarouselShell {
+    --sobre-fade-size: 24px;
+  }
+
+  .sobreCarouselArrow {
+    width: 40px;
+    height: 40px;
+    padding: 9px;
+  }
+
+  .sobrePublicPanel {
+    padding: 20px;
+    border-radius: 16px;
+  }
+
+  .sobreIntroText {
+    min-height: 0;
+  }
+
+  #sobre .sobreFadeCarousel {
+    padding-inline: 12px !important;
+    scroll-padding-inline: 12px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sobreLoadingSpinner {
     animation: none;
+  }
+
+  .sobreCarouselArrow {
+    transition: none;
   }
 }

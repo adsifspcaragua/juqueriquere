@@ -195,7 +195,7 @@ export async function updateById<T>(
 ): Promise<T | null> {
     const { data, error } = await supabase
         .from(table)
-        .update(payload as any)
+        .update<Partial<T>>(payload as never)
         .eq("id", id)
         .select()
         .single();
@@ -217,7 +217,7 @@ export async function createRecord<T>(
 ): Promise<T | null> {
     const { data, error } = await supabase
         .from(table)
-        .insert(payload as any)
+        .insert<Partial<T>>(payload as never)
         .select()
         .single();
 

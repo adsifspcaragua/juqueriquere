@@ -1,0 +1,162 @@
+.imageEditCarousel{
+    position: relative;
+    width: 100%;
+    min-width: 0;
+}
+
+.imageEditCarouselTrack{
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+    width: 100%;
+    padding: 4px 0 12px;
+    overflow-x: auto;
+    scroll-behavior: smooth;
+    scroll-padding-inline: 0;
+    scroll-snap-type: x mandatory;
+    scroll-snap-stop: always;
+    scrollbar-width: thin;
+}
+
+.imageEditCarouselTrack.hasOverflowLeft{
+    padding-left: 20px;
+    scroll-padding-left: 20px;
+}
+
+.imageEditCarouselTrack.hasOverflowRight{
+    padding-right: 20px;
+    scroll-padding-right: 20px;
+}
+
+.imageEditCarouselCard{
+    display: flex;
+    flex: 0 0 clamp(190px, 34%, 280px);
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    scroll-snap-align: start;
+}
+
+.imageEditCarouselAltText{
+    height: 40px;
+    min-height: 40px;
+    overflow: hidden;
+    resize: none;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    transition: height .2s ease;
+}
+
+.imageEditCarouselMedia{
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border: 1px solid var(--verdeEscuro);
+    border-radius: 10px;
+    background: rgba(0, 138, 102, .08);
+}
+
+.imageEditCarouselMedia > img{
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.imageEditCarouselRemove{
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 7px;
+    border: 1px solid rgba(255, 255, 255, .8);
+    border-radius: 9px;
+    background: #c53030;
+    transition: transform .15s ease, background-color .15s ease;
+}
+
+.imageEditCarouselRemove > img{
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+}
+
+.imageEditCarouselRemove:not(:disabled):hover{
+    transform: scale(1.06);
+    background: #a82020;
+}
+
+.imageEditCarouselRemove:focus-visible,
+.imageEditCarouselArrow:focus-visible{
+    outline: 3px solid var(--verdeEscuro);
+    outline-offset: 2px;
+}
+
+.imageEditCarouselRemove:disabled{
+    cursor: not-allowed;
+    opacity: .65;
+}
+
+.imageEditCarouselArrow{
+    position: absolute;
+    top: 36%;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 7px;
+    border: 1px solid rgba(255, 255, 255, .8);
+    border-radius: 50%;
+    background: var(--verdeClaroTransparente);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .2);
+}
+
+.imageEditCarouselFade{
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 1;
+    width: 30px;
+    pointer-events: none;
+}
+
+.imageEditCarouselFadeLeft{
+    left: -8px;
+    background-image: linear-gradient(to right, var(--verdeClaro) 10%, transparent);
+}
+
+.imageEditCarouselFadeRight{
+    right: -8px;
+    background-image: linear-gradient(to left, var(--verdeClaro) 10%, transparent);
+}
+
+.imageEditCarouselArrow > img{
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
+}
+
+.imageEditCarouselArrowLeft{
+    left: 6px;
+}
+
+.imageEditCarouselArrowRight{
+    right: 6px;
+}
+
+@media (prefers-reduced-motion: reduce){
+    .imageEditCarouselTrack{
+        scroll-behavior: auto;
+    }
+
+    .imageEditCarouselRemove{
+        transition: none;
+    }
+}

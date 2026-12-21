@@ -1,0 +1,114 @@
+.listagemPage{
+    align-items: start;
+}
+
+.listagemSidebar,
+.listagemResults{
+    min-width: 0;
+}
+
+.listagemFilterPanel.card{
+    padding: 18px;
+    border: 1px solid rgba(255, 255, 255, .55);
+    background: rgba(203, 255, 241, .9);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, .12);
+}
+
+.listagemFilterHeading{
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.listagemFilterHeading h2{
+    margin: 0;
+    color: var(--verdeEscuro);
+    font-size: 1rem;
+}
+
+.listagemFilterHeading p{
+    margin: 0;
+    color: var(--verdeEscuro);
+    font-size: .9rem;
+}
+
+.listagemResultsHeader{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.listagemResultsHeading{
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.listagemEyebrow{
+    color: var(--verdeClaro);
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.listagemResultCount{
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: fit-content;
+    margin: 0;
+    padding: 7px 12px;
+    border: 1px solid rgba(255, 255, 255, .45);
+    border-radius: 999px;
+    background: rgba(203, 255, 241, .9);
+    color: var(--verdeEscuro);
+    font-weight: 700;
+}
+
+.listagemResultCount strong{
+    font-size: 1.1rem;
+}
+
+.listagemState{
+    display: flex;
+    min-height: 180px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 28px;
+    border: 1px dashed rgba(255, 255, 255, .45);
+    border-radius: 20px;
+    background: rgba(0, 0, 0, .1);
+    color: #fff;
+    text-align: center;
+}
+
+.listagemEmptyState h3,
+.listagemEmptyState p{
+    margin: 0;
+}
+
+.listagemEmptyState h3{
+    color: var(--verdeClaro);
+}
+
+.listagemEmptyState p{
+    max-width: 48ch;
+}
+
+@media (width > 850px){
+    .listagemSidebar{
+        position: sticky;
+        top: 90px;
+        align-self: start;
+    }
+}
+
+@media (max-width: 850px){
+    .listagemResultsHeader{
+        flex-wrap: wrap;
+    }
+}

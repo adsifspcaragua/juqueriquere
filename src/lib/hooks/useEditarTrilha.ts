@@ -6,13 +6,22 @@ import { supabase } from "../services/crud";
 import { convertToWebP, fileToBase64 } from "../../utils/imageConverter.ts";
 import { convertKmlToGeoJson } from "../../utils/kmlConverter.ts";
 import { uploadImagem } from "../../lib/services/images.ts";
+import type { GeoJSON, Geometry } from "geojson";
+
+function getErrorMessage(error: unknown): string {
+    if (error instanceof Error) return error.message;
+    if (typeof error === "object" && error !== null && "message" in error && typeof error.message === "string") {
+        return error.message;
+    }
+    return String(error);
+}
 
 export function useEditarTrilha() {
     const { id } = useParams();
-    const [trilha, setTrilha] = useState<any>(null);
+    const [trilha, setTrilha] = useState<TrilhaDB | null>(null);
     const [carregando, setCarregando] = useState(false);
 
-    const [geojsonTrilha, setGeojsonTrilha] = useState<any>(null);
+    const [geojsonTrilha, setGeojsonTrilha] = useState<GeoJSON<Geometry | null> | null>(null);
     const [nomeArquivoKml, setNomeArquivoKml] = useState<string | null>(null);
 
     const [imagensSalvas, setImagensSalvas] = useState<ImagemDB[]>([]);
@@ -42,7 +51,7 @@ export function useEditarTrilha() {
                     await db.trilhas.put(data as TrilhaDB);
                 }
 
-                setTrilha(data);
+                setTrilha(data ?? null);
                 if (data?.geometria) setGeojsonTrilha(data.geometria);
 
                 const imgs = await db.imagens.where("trilha_id").equals(idNumerico).toArray();
@@ -78,8 +87,8 @@ export function useEditarTrilha() {
         try {
             const geojsonConvertido = await convertKmlToGeoJson(file);
             setGeojsonTrilha(geojsonConvertido);
-        } catch (error: any) {
-            alert(error.message);
+        } catch (error) {
+            alert(getErrorMessage(error));
             setNomeArquivoKml(null);
         }
     }
@@ -91,7 +100,7 @@ export function useEditarTrilha() {
             const novosBase64 = await Promise.all(files.map(fileToBase64));
             setNovasImagens((prev) => [...prev, ...files]);
             setNovasImagensBase64((prev) => [...prev, ...novosBase64]);
-        } catch (error) {
+        } catch {
             alert("Erro ao carregar a visualização das imagens.");
         }
     }
@@ -209,9 +218,9 @@ export function useEditarTrilha() {
             }
 
             alert("Trilha atualizada com sucesso!");
-        } catch (error: any) {
+        } catch (error) {
             console.error(error);
-            alert(`Erro ao atualizar: ${error?.message || error}`);
+            alert(`Erro ao atualizar: ${getErrorMessage(error)}`);
         } finally {
             setCarregando(false);
         }

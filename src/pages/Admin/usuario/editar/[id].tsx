@@ -1,6 +1,7 @@
-import { useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import SimpleButton from "../../../../components/ui/buttons/SimpleButton";
 import ImageCropperModal from "../../../../components/ui/ImageCropperModal";
+import ImageDropzone from "../../../../components/ui/ImageDropzone";
 import "../../../_styles/admin.css";
 import ProtectedRoute from "../../../../components/Protected";
 import { useParams } from "react-router-dom";
@@ -44,11 +45,7 @@ export default function EditarUsuario() {
     const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
     const [isCropModalOpen, setIsCropModalOpen] = useState(false);
 
-    useEffect(() => {
-        carregarDadosEChecarPermissao();
-    }, [id]);
-
-    async function carregarDadosEChecarPermissao() {
+    const carregarDadosEChecarPermissao = useCallback(async () => {
         if (!id) {
             setLoading(false);
             setHasPermission(false);
@@ -98,18 +95,26 @@ export default function EditarUsuario() {
         } finally {
             setLoading(false);
         }
-    }
+    }, [id]);
 
-    function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
-        const file = e.target.files?.[0];
-        if (!file) return;
+    useEffect(() => {
+        void carregarDadosEChecarPermissao();
+    }, [carregarDadosEChecarPermissao]);
 
+    function processarArquivoFoto(file: File) {
         const reader = new FileReader();
         reader.onload = () => {
             setCropImageSrc(reader.result as string);
             setIsCropModalOpen(true);
         };
         reader.readAsDataURL(file);
+    }
+
+    function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        processarArquivoFoto(file);
 
         if (fileInputRef.current) {
             fileInputRef.current.value = "";
@@ -236,6 +241,13 @@ export default function EditarUsuario() {
                                             )}
                                         </div>
                                     </div>
+                                    <ImageDropzone
+                                                id="fotoUsuarioDropzone"
+                                                label="Arraste uma foto aqui ou clique para selecionar"
+                                                onFiles={(files) => {
+                                                    if (files[0]) processarArquivoFoto(files[0]);
+                                                }}
+                                            />
                                 </div>
                                 
                                 <div className="card vertical gap15">

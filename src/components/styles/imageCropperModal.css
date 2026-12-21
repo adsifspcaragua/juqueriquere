@@ -1,41 +1,319 @@
-
-.cropper-modal-overlay {
+.cropper-modal-overlay{
     position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-color: rgba(0, 0, 0, 0.75);
+    inset: 0;
+    z-index: 9999;
     display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 9999;
+    padding: 16px;
+    background: rgba(0, 0, 0, .76);
+    backdrop-filter: blur(4px);
 }
 
-.cropper-modal-card {
-    background-color: #222;
+.cropper-modal-card{
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    width: fit-content;
+    max-width: calc(100vw - 32px);
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    padding: 24px;
+    border: 1px solid rgba(255, 255, 255, .12);
+    border-radius: 16px;
+    background: #222a26;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .42);
     color: #fff;
-    padding: 20px;
-    border-radius: 12px;
-    width: 340px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
 }
 
-.cropper-btn-cancel {
-    padding: 8px 16px;
-    border-radius: 6px;
-    border: none;
-    background-color: #444;
+.cropper-modal-header{
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.cropper-modal-header h3{
+    margin: 0;
     color: #fff;
+    font-size: 19px;
+}
+
+.cropper-modal-header p{
+    margin: 0;
+    color: #d3ded8;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.cropper-stage{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    border: 1px solid #46534c;
+    border-radius: 14px;
+    background: #252e29;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+
+.cropper-stage.isDragging{
+    cursor: grabbing;
+}
+
+.cropper-edit-controls{
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+}
+
+.cropper-transform-controls{
+    display: flex;
+    gap: 8px;
+}
+
+.cropper-rotate-btn{
+    display: grid;
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 9px;
+    place-items: center;
+}
+
+.cropper-rotate-btn svg{
+    width: 22px;
+    height: 22px;
+}
+
+.cropper-viewport{
+    position: relative;
+    width: fit-content;
+    max-width: 100%;
+}
+
+.cropper-viewport.isCircle{
+    overflow: hidden;
+    border-radius: 50%;
+}
+
+.cropper-viewport canvas{
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: calc(100dvh - 280px);
+    border: 2px solid #74847b;
+    border-radius: 8px;
+    background: #090d0b;
+}
+
+.cropper-viewport.isCircle canvas{
+    border-radius: 0;
+}
+
+.cropper-thirdsGrid{
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.cropper-thirdsGrid span{
+    position: absolute;
+    display: block;
+    background: rgba(255, 255, 255, .76);
+    box-shadow: 0 0 2px rgba(0, 0, 0, .8);
+}
+
+.cropper-thirdsGrid .verticalLine{
+    top: 0;
+    bottom: 0;
+    width: 1px;
+}
+
+.cropper-thirdsGrid .horizontalLine{
+    left: 0;
+    right: 0;
+    height: 1px;
+}
+
+.cropper-thirdsGrid .first.verticalLine{
+    left: 33.333%;
+}
+
+.cropper-thirdsGrid .second.verticalLine{
+    left: 66.667%;
+}
+
+.cropper-thirdsGrid .first.horizontalLine{
+    top: 33.333%;
+}
+
+.cropper-thirdsGrid .second.horizontalLine{
+    top: 66.667%;
+}
+
+.cropper-zoom{
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.cropper-zoom-label{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.cropper-zoom-label label{
+    color: #fff;
+    font-size: 13px;
+}
+
+.cropper-zoom-label output{
+    color: #d3ded8;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+.cropper-zoom-slider{
+    width: 100%;
+    height: 24px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    outline-offset: 4px;
+    accent-color: var(--verdeEscuro);
+    background: transparent;
     cursor: pointer;
 }
 
-.cropper-btn-confirm {
-    padding: 8px 16px;
-    border-radius: 6px;
-    border: none;
-    background-color: #2563eb;
+.cropper-inclination{
+    min-width: 0;
+    gap: 4px;
+}
+
+.cropper-inclination-slider{
+    appearance: none;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 100% 4px;
+}
+
+.cropper-inclination-slider::-webkit-slider-runnable-track{
+    height: 4px;
+    border-radius: 999px;
+    background: transparent;
+}
+
+.cropper-inclination-slider::-webkit-slider-thumb{
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    margin-top: -6px;
+    border: 2px solid #d3ded8;
+    border-radius: 50%;
+    background: var(--verdeEscuro);
+}
+
+.cropper-inclination-slider::-moz-range-track{
+    height: 4px;
+    border-radius: 999px;
+    background: transparent;
+}
+
+.cropper-inclination-slider::-moz-range-thumb{
+    width: 12px;
+    height: 12px;
+    border: 2px solid #d3ded8;
+    border-radius: 50%;
+    background: var(--verdeEscuro);
+}
+
+.cropper-error{
+    margin: 0;
+    color: #ffb4a9;
+    font-size: 13px;
+}
+
+.cropper-modal-actions{
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.cropper-btn-cancel,
+.cropper-btn-confirm{
+    width: auto;
+    height: auto;
+    min-height: 42px;
+    padding: 10px 16px;
+    border: 1px solid transparent;
+    border-radius: 9px;
     color: #fff;
+    font-family: Inter, Arial, Helvetica, sans-serif;
+    font-size: 14px;
+    font-weight: 600;
     cursor: pointer;
-    font-weight: bold;
+    transition: background-color .15s ease, transform .15s ease;
+}
+
+.cropper-btn-cancel{
+    border-color: #66716b;
+    background: #39433e;
+}
+
+.cropper-btn-confirm{
+    background: var(--verdeEscuro);
+}
+
+.cropper-btn-cancel:hover,
+.cropper-btn-confirm:hover{
+    transform: translateY(-1px);
+}
+
+.cropper-btn-cancel:hover{
+    background: #4a554f;
+}
+
+.cropper-btn-confirm:hover{
+    background: #006f52;
+}
+
+.cropper-btn-confirm:disabled{
+    cursor: not-allowed;
+    opacity: .6;
+}
+
+.cropper-btn-cancel:focus-visible,
+.cropper-btn-confirm:focus-visible,
+.cropper-zoom-slider:focus-visible{
+    outline: 3px solid #9aefd4;
+    outline-offset: 3px;
+}
+
+@media (max-width: 520px){
+    .cropper-modal-card{
+        width: 100%;
+        padding: 18px;
+        gap: 15px;
+    }
+
+    .cropper-modal-actions{
+        width: 100%;
+    }
+
+    .cropper-modal-actions button{
+        flex: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce){
+    .cropper-btn-cancel,
+    .cropper-btn-confirm{
+        transition: none;
+    }
 }

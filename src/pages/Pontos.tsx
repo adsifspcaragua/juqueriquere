@@ -8,6 +8,7 @@ import CardPonto from '../components/ui/CardPonto.tsx';
 import { db, type PontoInteresseDB, type TrilhaDB } from '../lib/dexie.ts';
 import '../components/styles/CardTrilha.css';
 import '../components/styles/CardPonto.css';
+import './_styles/listagens.css';
 import SimpleButton from '../components/ui/buttons/SimpleButton.tsx';
 
 const ORDER_OPTIONS = {
@@ -31,6 +32,8 @@ export default function Pontos() {
     const [search, setSearch] = useState("");
     const [pontosDados, setPontosDados] = useState<PontoInteresseDB[]>([]);
     const [trilhasDados, setTrilhasDados] = useState<TrilhaDB[]>([]);
+    const [carregandoDados, setCarregandoDados] = useState(true);
+    const [erroCarregamento, setErroCarregamento] = useState(false);
 
     useEffect(() => {
         async function carregarDados() {
@@ -40,10 +43,13 @@ export default function Pontos() {
                     db.trilhas.toArray(),
                 ]);
 
-                if (pontos) setPontosDados(pontos);
-                if (trilhas) setTrilhasDados(trilhas);
+                setPontosDados(pontos);
+                setTrilhasDados(trilhas);
             } catch (error) {
                 console.error("Erro ao carregar dados do banco:", error);
+                setErroCarregamento(true);
+            } finally {
+                setCarregandoDados(false);
             }
         }
 
@@ -196,6 +202,7 @@ export default function Pontos() {
                         <input
                             type="text"
                             placeholder="Pesquisar por ponto, planta ou trilha..."
+                            aria-label="Pesquisar por ponto, planta ou trilha"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                         />
@@ -215,24 +222,29 @@ export default function Pontos() {
             <div className="paddingHeader2"></div>
 
             <section>
-                <div className="conteudo vertical desktopWrap1-2">
-                    <div className="vertical gap15">
+                <div className="conteudo vertical desktopWrap1-2 listagemPage">
+                    <div className="vertical gap15 listagemSidebar">
                         <div className="img-fade" id="capivara"></div>
+                        <SimpleButton path='../Mapa' type='back' icon='setaBack'>Voltar para o Mapa</SimpleButton>
 
                         <div className="info vertical gap5">
-                            <h1>Pontos</h1>
+                            <h1>Pontos de interesse</h1>
                             <p>
-                                Descubra as espécies nativas do parque e aprenda mais sobre
-                                os seres que habitam esse espaço.
+                                Conheça as espécies, estruturas e outros pontos de interesse que compõem o parque.
                             </p>
                         </div>
 
-                        <div className="vertical gap15 filtrosDesktop card right" id="filtros">
+                        <div className="vertical gap15 filtrosDesktop card right listagemFilterPanel" id="filtros">
+                            <div className="listagemFilterHeading">
+                                <h2>Filtros</h2>
+                                <p>Encontre pontos pelo nome, espécie ou trilha.</p>
+                            </div>
                             <div className="pesquisa horizontal center w100">
                                 <div className="pesquisaIcon"></div>
                                 <input
                                     type="text"
                                     placeholder="Pesquisar por ponto, planta ou trilha..."
+                                    aria-label="Pesquisar por ponto, planta ou trilha"
                                     value={search}
                                     onChange={(e) => setSearch(e.target.value)}
                                 />
@@ -308,32 +320,68 @@ export default function Pontos() {
                                             )}
                                         </div>
 
-                                        <SimpleButton
-                                            tema="dark"
-                                            icon="Trash"
-                                            raio='10'
-                                            onClick={limparFiltros}
-                                        >
-                                            Limpar filtros
-                                        </SimpleButton>
                                     </div>
                                 </>
                             )}
                         </div>
                     </div>
 
-                    <div className="lista vertical">
-                        <p>Exibindo {pontosFiltrados.length} pontos</p>
-
-                        <div className="listaGrid">
-                            {pontosFiltrados.map((item) => (
-                                <CardPonto
-                                    key={item.id}
-                                    ponto={item}
-                                    trilhaId={item.trilha_id}
-                                />
-                            ))}
+                    <div className="lista vertical listagemResults">
+                        <div className="listagemResultsHeader">
+                            <div className="listagemResultsHeading">
+                                <span className="listagemEyebrow">Catálogo do parque</span>
+                                <p className="listagemResultCount" aria-live="polite">
+                                    {carregandoDados ? (
+                                        "Carregando pontos..."
+                                    ) : erroCarregamento ? (
+                                        "Não foi possível carregar"
+                                    ) : (
+                                        <>
+                                            <strong>{pontosFiltrados.length}</strong>
+                                            {pontosFiltrados.length === 1 ? " ponto encontrado" : " pontos encontrados"}
+                                        </>
+                                    )}
+                                </p>
+                            </div>
+                            {temFiltroAtivo && (
+                                <SimpleButton tema="light" icon="X" onClick={limparFiltros}>
+                                    Limpar filtros
+                                </SimpleButton>
+                            )}
                         </div>
+
+                        {carregandoDados ? (
+                            <div className="listagemState" role="status">Carregando pontos...</div>
+                        ) : erroCarregamento ? (
+                            <div className="listagemState listagemEmptyState" role="alert">
+                                <h3>Não foi possível carregar os pontos</h3>
+                                <p>Atualize a página para tentar novamente.</p>
+                            </div>
+                        ) : pontosFiltrados.length === 0 ? (
+                            <div className="listagemState listagemEmptyState">
+                                <h3>{pontosDados.length === 0 ? "Nenhum ponto disponível" : "Nenhum ponto encontrado"}</h3>
+                                <p>
+                                    {pontosDados.length === 0
+                                        ? "Os pontos cadastrados aparecerão aqui."
+                                        : "Ajuste a busca ou os filtros para ver outros resultados."}
+                                </p>
+                                {temFiltroAtivo && (
+                                    <SimpleButton tema="light" icon="X" onClick={limparFiltros}>
+                                        Limpar filtros
+                                    </SimpleButton>
+                                )}
+                            </div>
+                        ) : (
+                            <div className="listaGrid">
+                                {pontosFiltrados.map((item) => (
+                                    <CardPonto
+                                        key={item.id}
+                                        ponto={item}
+                                        trilhaId={item.trilha_id}
+                                    />
+                                ))}
+                            </div>
+                        )}
                     </div>
                 </div>
             </section>
