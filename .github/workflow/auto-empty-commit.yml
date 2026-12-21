@@ -23,5 +23,5 @@ jobs:
         run: |
           git config --local user.name "FatalRestart"
           git config --local user.email "fatalrestart1@gmail.com"
-          git commit --allow-empty -m "Auto commit after push"
+          git commit --allow-empty -m "sync prod"
           git push origin ${{ github.ref_name }}
